@@ -29,6 +29,8 @@ Both unit test suites fail below 80% coverage. While you work, `npm run check:qu
 
 The tests use their own database and ports, so the app can stay running. Fix what the checks find until `npm run check` passes. Never weaken, disable or ignore a rule to get there: if a rule doesn't suit the project, ask first.
 
+GitHub Actions runs gitleaks and then `npm run check` on every push to any branch (`.github/workflows/ci.yml`). If a run fails, find the root cause and fix it. Never skip or weaken a check to get it through.
+
 ## Hooks
 
 - **Git pre-commit** (`lefthook.yml`, set up by `npm install`): formats the staged files, then runs lint, types and gitleaks. If it refuses a commit, fix the cause. Never skip it with `--no-verify`
