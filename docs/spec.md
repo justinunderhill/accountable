@@ -27,7 +27,7 @@ It keeps four kinds of record:
 
 ### Limits
 
-- It runs locally in Google Chrome, on a laptop or desktop screen, in light mode.
+- It runs locally in Google Chrome, on a laptop or desktop screen, in light or dark mode.
 - It needs no internet connection to use. Nothing loads from another site at runtime, and the fonts are served by the app itself.
 - Every change is kept, through a browser refresh and a restart.
 - It's built for up to a few thousand records in each table. At that size every list, the pipeline and the dashboard answer in under a second.
@@ -36,7 +36,8 @@ It keeps four kinds of record:
 Accountable doesn't have:
 
 - sign-in, user accounts or several users
-- a dark mode or a layout for phones
+- a layout for phones
+- a way to follow the device's own dark mode setting
 - AI features
 - email, calendar or phone integrations
 - currencies other than US dollars
@@ -235,12 +236,21 @@ The API is JSON under `/api`, served by FastAPI, with request and response model
 
 All screens share one layout:
 
-- A fixed, narrow Midnight rail on the left (88px), with the Accountable mark at the top, which links to the dashboard, and then an icon with a short label for Dashboard, Pipeline, Deals, Contacts and Organizations ("Orgs"), in that order. The labels and icons are Sea Mist, and the current page is a solid Sea Green pill with Midnight text.
+- A fixed, narrow Midnight rail on the left (88px), with the Accountable mark at the top, which links to the dashboard, and then an icon with a short label for Dashboard, Pipeline, Deals, Contacts and Organizations ("Orgs"), in that order. The labels and icons are Sea Mist, and the current page is a solid Sea Green pill with Midnight text. The light and dark mode toggle sits at the bottom of the rail, set apart from the page links. The rail looks the same in both modes, apart from the toggle's icon and label.
 - A main area with the page title, the page's main action at top right, and the content below.
 - Routes: `/`, `/pipeline`, `/deals`, `/deals/:id`, `/contacts`, `/contacts/:id`, `/organizations` and `/organizations/:id`. Any other address shows "Page not found", with a button to the dashboard.
 - Browser back and forward work, and every page can be refreshed or bookmarked.
 - A page that can't load says so and offers "Try again". A record that doesn't exist says it may have been deleted and links back to its list.
 - After any change, everything on screen is refreshed, so linked records and totals always agree.
+
+### Light and dark mode
+
+- Accountable starts in light mode, whatever the device's own setting.
+- The toggle has an icon above a short label, in the same style as the page links, and names the mode it switches to: a moon and "Dark" in light mode, and a sun and "Light" in dark mode. Screen readers hear "Switch to dark mode" or "Switch to light mode".
+- One click, or Enter or Space from the keyboard, switches everything on screen straight away, with no reload. Nothing typed, filtered or scrolled is lost.
+- The choice is kept in the browser, so it survives a refresh and a restart, and `npm run seed` doesn't change it. Another browser starts in light mode.
+- A page opens in the remembered mode from the first paint, with no flash of the other one.
+- Everything follows the mode: every page, chart, dialog, menu and message, and the parts Chrome draws itself, such as date pickers, select lists, checkboxes and scrollbars.
 
 ### Tables (Organizations, Contacts, Deals)
 
@@ -259,7 +269,7 @@ The columns, with the default sort marked:
 - **Contacts:** Name (default, A–Z), Organization ("No organization" in muted text when there is none), Job title, Email, Phone, Status (badge).
   - Above the table are status tabs: All, Leads, Qualified and Customers, each with its count. They combine with search.
 - **Deals:** Name, Organization, Contact, Stage (badge), Value (USD), Probability, Expected (USD), Close date (default, soonest first).
-  - A late deal shows a Raspberry "Late" badge next to its close date, and the date is in dark Raspberry.
+  - A late deal shows a Raspberry "Late" badge next to its close date, and the date is in Raspberry text.
   - `/deals?stage=won`, or any other stage, shows that stage only, with a note saying so and a link to show every deal.
 
 ### Forms
@@ -309,12 +319,12 @@ Compact tables can be sorted, but have no search, paging or row buttons.
 
 ### Pipeline
 
-- A header with the page title and a short hint ("Drag a card to change its stage, or to move it up or down its column."), a white panel with the board's open totals (open pipeline, expected revenue and number of open deals, with the note "Won and Lost aren't counted"), and a "New deal" button.
-- Six columns side by side, in stage order, each on a faint Midnight-tinted surface, filling the height of the window and scrolling on its own. All six fit at 1440px wide; the board scrolls sideways if the window is narrower.
+- A header with the page title and a short hint ("Drag a card to change its stage, or to move it up or down its column."), a panel with the board's open totals (open pipeline, expected revenue and number of open deals, with the note "Won and Lost aren't counted"), and a "New deal" button.
+- Six columns side by side, in stage order, each on a faintly tinted surface, filling the height of the window and scrolling on its own. All six fit at 1440px wide; the board scrolls sideways if the window is narrower.
 - **Column header:** a stage-color dot and the name, the number of cards, the total value and the expected revenue, plus a "+" button that opens the deal form at that stage.
 - **Card:**
   - The deal's name, the organization (or "No organization"), the value in JetBrains Mono with the probability beside it, the contact with their initials, and the close date as month and day.
-  - A late card has a Raspberry "Late" badge next to its probability, and its date in dark Raspberry. Won cards show the value in dark Sea Green, and Lost cards are muted.
+  - A late card has a Raspberry "Late" badge next to its probability, and its date in Raspberry text. Won cards show the value in Sea Green text, and Lost cards are muted.
   - Clicking a card opens the deal page. Dragging it moves it.
 - **How many cards show:** the open columns show every card. Won and Lost, which grow with every closed deal, show their 100 most recent by close date, kept in card order, with a link to the deals table filtered to that stage. Column totals always count every card.
 - **Drag and drop:**
@@ -352,41 +362,58 @@ The "Your day" column holds:
 
 ## Design
 
-The look follows the brand skill. The design came from mockup C, Command (`docs/mockups/c-command.html`), one of three in `docs/mockups/`. The mockups are kept for reference. New screens follow the rail, type, panels and spacing described here.
+The look follows the brand skill. The design came from mockup C, Command (`docs/mockups/c-command.html`), one of three in `docs/mockups/`. The mockups are kept for reference, and show light mode only. New screens follow the rail, type, panels and spacing described here.
 
 ### Tokens
 
-These are defined once as CSS custom properties, in `frontend/src/styles/tokens.css`.
+These are defined once as CSS custom properties, in `frontend/src/styles/tokens.css`, with a light and a dark value where the two differ. Every color in the app comes from this file, including the ones in charts and stage marks, and no component has its own dark mode rules.
+
+These change with the mode:
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--page` | `#F0F4F5` | `#04232E` | page background, and inset areas inside panels |
+| `--panel` | `#FFFFFF` | `#000000` | panels, cards, dialogs, form fields |
+| `--raised` | `#FFFFFF` | `#073B4C` Midnight | menus, chart tooltips, the selected tab or segment, a card being dragged |
+| `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | body text, headings |
+| `--ink-muted` | Midnight at 65% | Sea Mist at 75% | secondary text, "No organization" |
+| `--ink-faint` | Midnight at 45% | Sea Mist at 65% | placeholders and "Optional" labels |
+| `--sea-green-ink` | `#047A5B` | `#5BE7C4` | Sea Green text |
+| `--marigold-ink` | `#8A5A00` | `#FFD27A` | Marigold text |
+| `--coral-ink` | `#B4441F` | `#FBB49D` | Coral text |
+| `--cerulean-ink` | `#0B6E8F` | `#6CC7E6` | links, Cerulean text |
+| `--link-hover` | `#118AB2` Cerulean | `#9ADBF0` | links on hover |
+| `--raspberry-ink` | `#C8234F` | `#FF9DB2` | Raspberry text |
+| `--stage-negotiation` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Negotiation |
+| `--stage-lost` | `#CDD8DB` Sea Mist | `#5F7C87` | Lost |
+| `--message` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | the fill of short messages, such as "Deal saved" |
+| `--message-ink` | `#FFFFFF` | `#073B4C` Midnight | text on short messages |
+| `--divider` | `#CDD8DB` Sea Mist | `#2F4A54` | dividers inside panels, field borders, chart axis lines |
+| `--line` | `#E3EAEC` | `#16303A` | chart gridlines, and dividers on the dashboard |
+
+These are the same in both modes:
 
 | Token | Value | Use |
 |---|---|---|
-| `--page` | `#F0F4F5` | page background |
-| `--panel` | `#FFFFFF` | panels, cards, dialogs |
-| `--ink` | `#073B4C` Midnight | body text, headings |
-| `--ink-muted` | Midnight at 65% | secondary text, "No organization" |
-| `--ink-faint` | Midnight at 45% | placeholders and "Optional" labels |
 | `--sea-green` | `#06D6A0` | primary buttons (Midnight text), Won, chart series |
-| `--sea-green-ink` | `#047A5B` | Sea Green text on white |
 | `--marigold` | `#FFC145` | Qualified, chart series |
-| `--marigold-ink` | `#8A5A00` | Marigold text on white |
 | `--coral` | `#F78C6B` | Proposal, chart series |
-| `--coral-ink` | `#B4441F` | Coral text on white |
-| `--cerulean` | `#118AB2` | New, information, links on hover |
-| `--cerulean-ink` | `#0B6E8F` | links, Cerulean text on white |
+| `--cerulean` | `#118AB2` | New, information, focus rings |
 | `--raspberry` | `#EF476F` | late, overdue, delete |
-| `--raspberry-ink` | `#C8234F` | Raspberry text, and the fill of delete buttons and error messages |
-| `--sea-mist` | `#CDD8DB` | Lost, dividers inside panels, disabled states |
-| `--line` | `#E3EAEC` | chart gridlines, and dividers on the dashboard |
+| `--danger` | `#C8234F` | the fill of delete buttons and error messages (white text in both modes) |
+| `--midnight` | `#073B4C` | the rail, and text on Sea Green |
+| `--sea-mist` | `#CDD8DB` | text and icons on the rail |
 
-The file also holds the hover shades, the faint Midnight tints, the shadows, the corner radii and the three font stacks.
+The file also holds the hover shades, the faint tints (Midnight in light mode, Sea Mist in dark mode), the pale tints behind badges and icons, the shade behind dialogs, the shadows, the corner radii and the three font stacks.
 
 ### Color and contrast
 
-- Each stage has its own color, chosen by meaning: New is Cerulean, Qualified is Marigold, Proposal is Coral, Negotiation is Midnight, Won is Sea Green and Lost is Sea Mist.
+- Each stage has its own color, chosen by meaning: New is Cerulean, Qualified is Marigold, Proposal is Coral, Negotiation is Midnight, Won is Sea Green and Lost is Sea Mist. In dark mode, Negotiation is Sea Mist and Lost is a dim grey-blue, because Midnight barely shows on black. The other four are the same in both modes.
 - Contact statuses are Cerulean for a lead, Marigold for qualified and Sea Green for a customer.
 - Raspberry is kept for things that need attention: late deals, overdue follow-ups, deletes and errors.
-- The brand colors are too bright for small text on white, so colored text uses the darker `-ink` shades, which each meet 4.5:1 or better on white.
-- Badges use a pale tint of the color over white, with the matching ink-colored text. Midnight and Sea Mist badges use Midnight text.
+- Colored text uses the `-ink` shades. In light mode they're darker than the brand colors, which are too bright for small text on white, and each meets 4.5:1 or better on white. In dark mode they're lighter.
+- In dark mode, all text meets 4.5:1 or better on the surface it sits on: body, muted, colored, placeholder and "Optional" text, on the page, panels, pipeline columns, menus, badges and hover tints. Disabled controls are the exception, and are faded in both modes.
+- Badges use a pale tint of the color over the surface, with the matching ink-colored text. Negotiation and Lost badges use `--ink` text.
 
 ### Type
 
@@ -400,17 +427,19 @@ Amounts are shown in whole dollars, such as `$12,500`. Chart axes and labels sho
 
 ### Surfaces and shape
 
-- Panels and cards are white on the `#F0F4F5` page, rounded at 12px for panels and 10px for cards, with no outline. A very soft shadow separates them from the page, and a stronger shadow marks a dragged card.
+- Panels and cards are white on the `#F0F4F5` page in light mode, and black on the `#04232E` page in dark mode. They're rounded at 12px for panels and 10px for cards, with no outline.
+- In light mode, a very soft shadow separates panels from the page, and a stronger shadow marks a dragged card. Shadows hardly show in dark mode, so the surface color does that work: black panels on the page, and Midnight for whatever floats above a panel, such as a menu, a tooltip or a dragged card.
+- The page behind a dialog is covered by a see-through Midnight shade. It's stronger in dark mode, at 70%, so the edge of a black dialog shows.
 - No borders on a single edge of a panel, no rule across the top of the page, and no gradient fills. The revenue line has a light fill under it, at low opacity and in a single color.
-- Inside a panel, table rows are separated by Sea Mist lines that are 1px and full-width. A row is highlighted on hover with a faint Midnight tint.
-- Focus rings are 2px Cerulean on every interactive element, or Sea Green on the Midnight rail.
+- Inside a panel, table rows are separated by `--divider` lines that are 1px and full-width. A row is highlighted on hover with a faint tint.
+- Focus rings are 2px Cerulean on every interactive element, or Sea Green on the rail, including the toggle.
 
 ### Charts
 
 - Revenue won is a Sea Green line with dots. Deals won are Marigold bars. The funnel and stage visuals use the stage colors.
-- Some brand colors are close to each other or faint on white, so color is never the only way to tell stages apart. Every stage mark carries its stage name as a text label or in a legend, and segments are separated by a 2px white gap.
-- Every chart has a hover tooltip with the exact figure, except the thin bar in the figures panel, which repeats the full one below it. Tooltips are white panels with Midnight text.
-- Axis lines are Sea Mist and gridlines `--line`, with labels in Midnight at 65%.
+- Some stage colors are close to each other or faint on a panel, so color is never the only way to tell stages apart. Every stage mark carries its stage name as a text label or in a legend, and segments are separated by a 2px gap in the panel color.
+- Every chart has a hover tooltip with the exact figure, except the thin bar in the figures panel, which repeats the full one below it. Tooltips use `--raised` with `--ink` text.
+- Axis lines are `--divider` and gridlines `--line`, with labels in `--ink-muted`.
 
 ### Tone
 
@@ -487,6 +516,7 @@ The tests use their own database, set through `ACCOUNTABLE_DB_PATH` to a tempora
   - Winning a deal and checking the dashboard.
   - Logging an activity and a follow-up, and marking it done.
   - Resetting to the sample data.
+  - Starting in light mode, switching to dark mode, and finding it still on after a reload.
   - Every e2e test also fails on any browser console error or unexpected failed API request.
 
 Passing tests aren't enough on their own. Before a change is called done, someone uses it in a real browser, the way a salesperson would, checking each screen by eye with no errors in the console.
