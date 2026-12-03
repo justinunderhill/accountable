@@ -1,6 +1,6 @@
 # Status
 
-The MVP from `docs/plan.md` is built: all nine phases are done, and `npm test` passes.
+The MVP from `docs/changes/mvp/plan.md` is built: all nine phases are done, and `npm test` passes.
 
 ## How to run it
 
@@ -19,7 +19,7 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
 
 ## Done
 
-- **Plan, Design and Build docs.** `docs/intent.md`, `docs/spec.md` (mockup C chosen) and `docs/plan.md`.
+- **Plan, Design and Build docs.** `docs/changes/mvp/intent.md`, `docs/spec.md` (mockup C chosen) and `docs/changes/mvp/plan.md`.
 - **Phase 1, skeleton and the one command.** `npm run dev` installs what's missing and starts both servers. Ctrl+C stops both on Windows, tested with a real Ctrl+C. The Midnight rail links to all eight routes.
 - **Phase 2, database, rules and sample data.** SQLAlchemy Core tables, with foreign keys switched on for every connection, the exactly-one-link check on activities and the spec's indexes. `rules.py` holds the business rules. The seed is deterministic and relative to today: 25 organizations, 80 contacts, 67 deals with stage history, and 250 activities.
 - **Phase 3, records API.** List, create, detail, update, delete and `delete-impact` for each record, with the three delete rules and the `409` for a contact on deals. Timelines, `move`, `GET /pipeline`, a `422` with a message for each field, and `404`s.
@@ -29,10 +29,11 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
 - **Phase 7, pipeline board.** dnd-kit board with pointer and keyboard moves (Space picks up, arrows move, Space drops, Enter opens). Totals update before the server answers, moves go one at a time, and a failed move rolls back.
 - **Phase 8, dashboard.** Mockup C's layout, with tooltips and stage labels on every chart.
 - **Phase 9, finish and check.** See below.
+- **Docs reorganized for future changes.** `docs/spec.md` now describes the whole product, checked against the code. Each change gets a folder in `docs/changes/`, and the MVP's intent and plan are in `docs/changes/mvp/`.
 
 ## Checks in Phase 9
 
-- **Speed.** With 3,000 contacts, 3,000 deals and 5,000 activities, every list, the pipeline and the dashboard answer in under 0.1 s (`test_scale.py` allows 1 s). The board follows the spec's fallback (Concerns 9): Won and Lost show their 100 most recent cards by close date, with a link to the deals table filtered to that stage (`/deals?stage=won`), and open columns show every card. Column totals count every card. Measured with that test data, which has about 500 deals in every column, the board takes about 2.7 s to open and a drag about 3 s. Real pipelines with a few hundred open deals are much quicker. Capping the open columns too would bring both under 1 s, but the spec says every open card stays droppable, so that's a decision for the spec.
+- **Speed.** With 3,000 contacts, 3,000 deals and 5,000 activities, every list, the pipeline and the dashboard answer in under 0.1 s (`test_scale.py` allows 1 s). As the spec's Pipeline section says, Won and Lost show their 100 most recent cards by close date, with a link to the deals table filtered to that stage (`/deals?stage=won`), and open columns show every card. Column totals count every card. Measured with that test data, which has about 500 deals in every column, the board takes about 2.7 s to open and a drag about 3 s. Real pipelines with a few hundred open deals are much quicker. Capping the open columns too would bring both under 1 s, but the spec says every open card stays droppable, so that's a decision for the spec.
 - **Order and state.** `npm test` ran twice in a row with the same result: 152 pytest, 53 Vitest and 32 Playwright tests passed.
 - **Console.** Every end-to-end test fails on a console error or a failed API call. A scripted walk through the dashboard, forms, a drag, the delete dialogs, timelines and filtered tables logged no errors or warnings.
 
@@ -56,4 +57,4 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
 
 ## Still to do
 
-- **Success criterion 8 needs a person.** Someone should use the app end to end in Chrome with DevTools open, the way a salesperson would. The automated checks above don't replace that.
+- **Success criterion 8 in the MVP's intent needs a person.** Someone should use the app end to end in Chrome with DevTools open, the way a salesperson would. The automated checks above don't replace that.
