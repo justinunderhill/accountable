@@ -81,6 +81,16 @@ test("every page has the toggle, and is dark in dark mode", async ({ page, api }
   }
 });
 
+test("the toggle can be reached in a window too short for the rail", async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 400 });
+  await page.goto("/");
+  await expect(toDark(page)).toBeVisible();
+  const rail = (await page.getByRole("navigation").boundingBox())!;
+  await page.mouse.move(rail.x + rail.width / 2, rail.y + 20);
+  await page.mouse.wheel(0, 400);
+  await expect(toDark(page)).toBeInViewport({ ratio: 1 });
+});
+
 test("a page opens dark before the app's code arrives, so light mode never flashes", async ({ page }) => {
   await startInDarkMode(page);
   let release = () => {};
@@ -237,6 +247,12 @@ test.describe("text is readable in dark mode", () => {
     await page.getByRole("button", { name: "Overdue: Jan 6" }).click();
     await expect(page.getByText(/^Accountable's server isn't answering/).first()).toBeVisible();
     await expectReadableText(page, { includes: "Accountable's server isn't answering" });
+  });
+
+  test("on a hovered button that is a link", async ({ page }) => {
+    await open(page, "/nowhere", "Page not found");
+    await page.getByRole("link", { name: "Go to the dashboard" }).hover();
+    await expectReadableText(page, { includes: "Go to the dashboard" });
   });
 
   test("on a hovered row and link, and on a card being dragged", async ({ page, api }) => {

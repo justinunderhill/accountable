@@ -11,7 +11,7 @@ A dark mode with a toggle on every page, across every section. The toggle sits a
 ## Constraints
 
 - Light mode stays the default, and the app remembers the choice.
-- Light mode looks exactly as it does today, apart from the toggle.
+- Light mode looks exactly as it does today, apart from the toggle and one fix from the review: the "Go to the dashboard" button on "Page not found" keeps its Midnight text on hover.
 - Colors stay in one place, as tokens, with no scattered overrides.
 - Text in dark mode meets the same contrast rules as spec.md, and they cover all text: body, muted, colored, placeholder and "Optional" text each meet 4.5:1 or better on the surface they sit on. Light mode keeps its current values.
 - Dark mode uses the brand's dark surfaces: a `#04232E` page with black panels and cards.

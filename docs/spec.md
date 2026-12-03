@@ -236,7 +236,7 @@ The API is JSON under `/api`, served by FastAPI, with request and response model
 
 All screens share one layout:
 
-- A fixed, narrow Midnight rail on the left (88px), with the Accountable mark at the top, which links to the dashboard, and then an icon with a short label for Dashboard, Pipeline, Deals, Contacts and Organizations ("Orgs"), in that order. The labels and icons are Sea Mist, and the current page is a solid Sea Green pill with Midnight text. The light and dark mode toggle sits at the bottom of the rail, set apart from the page links. The rail looks the same in both modes, apart from the toggle's icon and label.
+- A fixed, narrow Midnight rail on the left (88px), with the Accountable mark at the top, which links to the dashboard, and then an icon with a short label for Dashboard, Pipeline, Deals, Contacts and Organizations ("Orgs"), in that order. The labels and icons are Sea Mist, and the current page is a solid Sea Green pill with Midnight text. The light and dark mode toggle sits at the bottom of the rail, set apart from the page links. The rail looks the same in both modes, apart from the toggle's icon and label. In a window too short to show all of it, the rail scrolls on its own.
 - A main area with the page title, the page's main action at top right, and the content below.
 - Routes: `/`, `/pipeline`, `/deals`, `/deals/:id`, `/contacts`, `/contacts/:id`, `/organizations` and `/organizations/:id`. Any other address shows "Page not found", with a button to the dashboard.
 - Browser back and forward work, and every page can be refreshed or bookmarked.

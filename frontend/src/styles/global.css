@@ -81,8 +81,12 @@ h3 {
   position: sticky;
   top: 0;
   height: 100vh;
+  /* Scrolls in a short window. A scrollbar would squeeze the labels. */
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 .logo {
+  flex: none;
   width: 38px;
   height: 38px;
   border-radius: 10px;
@@ -244,6 +248,7 @@ h3 {
 }
 .btn-primary:hover {
   background: var(--sea-green-hover);
+  color: var(--midnight);
 }
 .btn-danger {
   background: var(--danger);
