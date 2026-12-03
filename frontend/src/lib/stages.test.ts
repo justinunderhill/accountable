@@ -13,12 +13,12 @@ describe("stages", () => {
 
   it("are colored by meaning", () => {
     expect(STAGE_KEYS.map((s) => stageInfo(s).color)).toEqual([
-      "#118AB2",
-      "#FFC145",
-      "#F78C6B",
-      "#073B4C",
-      "#06D6A0",
-      "#CDD8DB",
+      "var(--cerulean)",
+      "var(--marigold)",
+      "var(--coral)",
+      "var(--stage-negotiation)",
+      "var(--sea-green)",
+      "var(--stage-lost)",
     ]);
   });
 

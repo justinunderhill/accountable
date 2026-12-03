@@ -506,7 +506,7 @@ The tests use their own database, set through `ACCOUNTABLE_DB_PATH` to a tempora
   - Validation errors, and requests addressed to another host.
   - That the seed is complete, and that data survives a restart.
   - Speed with a few thousand records in each table.
-- **Frontend (Vitest):** money and date formatting, late and overdue logic, the deal form's stage defaults, table search and sort, the delete dialog's sentences, and the board's optimistic totals.
+- **Frontend (Vitest):** money and date formatting, late and overdue logic, the deal form's stage defaults, table search and sort, the delete dialog's sentences, the board's optimistic totals, the light and dark mode toggle, and that no color is written out outside `tokens.css`.
 - **End to end (Playwright Test, installed Chrome):**
   - Starting on the dashboard with sample data.
   - Adding, finding, sorting, editing and deleting each kind of record, and refreshing to check each change has persisted.
@@ -518,6 +518,7 @@ The tests use their own database, set through `ACCOUNTABLE_DB_PATH` to a tempora
   - Logging an activity and a follow-up, and marking it done.
   - Resetting to the sample data.
   - Starting in light mode, switching to dark mode, and finding it still on after a reload.
+  - Measuring the contrast of the text on every page, form, dialog, menu and message in dark mode.
   - Every e2e test also fails on any browser console error or unexpected failed API request.
 
 Passing tests aren't enough on their own. Before a change is called done, someone uses it in a real browser, the way a salesperson would, checking each screen by eye with no errors in the console.

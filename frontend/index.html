@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
     <title>Accountable</title>
+    <script>
+      // Before the styles, so the first paint is in the saved mode. The key is also in src/lib/colorMode.ts.
+      try {
+        if (localStorage.getItem("accountable-color-mode") === "dark") {
+          document.documentElement.dataset.colorMode = "dark";
+        }
+      } catch {
+        // Storage can't be read, so the page stays in light mode.
+      }
+    </script>
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
   </head>
   <body>
     <div id="root"></div>

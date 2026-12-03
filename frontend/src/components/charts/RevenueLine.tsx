@@ -13,7 +13,7 @@ import type { Dashboard } from "../../api/types";
 import { formatCount, formatMoney, formatMoneyShort, formatMonth } from "../../lib/format";
 import { AXIS, ChartTooltip, GRID } from "./ChartTooltip";
 
-const SEA_GREEN = "#06D6A0";
+const SEA_GREEN = "var(--sea-green)";
 
 /** Revenue won each month: a Sea Green line with dots and a light fill, labelled at the latest month. */
 export function RevenueLine({ months }: { months: Dashboard["months"] }) {
@@ -37,7 +37,7 @@ export function RevenueLine({ months }: { months: Dashboard["months"] }) {
             width={52}
           />
           <Tooltip
-            cursor={{ stroke: "rgba(7, 59, 76, 0.45)", strokeDasharray: "3 3" }}
+            cursor={{ stroke: "var(--chart-cursor)", strokeDasharray: "3 3" }}
             content={({ active, payload }) => {
               const row = active && payload?.[0]?.payload;
               if (!row) return null;
@@ -63,11 +63,11 @@ export function RevenueLine({ months }: { months: Dashboard["months"] }) {
             dataKey="revenue_cents"
             stroke={SEA_GREEN}
             strokeWidth={2.5}
-            dot={{ r: 4, fill: SEA_GREEN, stroke: "#fff", strokeWidth: 2 }}
-            activeDot={{ r: 6, fill: SEA_GREEN, stroke: "#fff", strokeWidth: 2 }}
+            dot={{ r: 4, fill: SEA_GREEN, stroke: "var(--panel)", strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: SEA_GREEN, stroke: "var(--panel)", strokeWidth: 2 }}
             isAnimationActive={false}
           >
-            <LabelList dataKey="last" position="right" offset={10} className="chart-label" fill="#073B4C" />
+            <LabelList dataKey="last" position="right" offset={10} className="chart-label" fill="var(--ink)" />
           </Line>
         </ComposedChart>
       </ResponsiveContainer>

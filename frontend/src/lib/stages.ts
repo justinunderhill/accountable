@@ -11,14 +11,28 @@ export interface StageInfo {
   open: boolean;
 }
 
-// Colored by meaning (spec, Concerns 3). Raspberry is kept for things that need attention.
+// Colored by meaning. Raspberry is kept for things that need attention.
 export const STAGES: StageInfo[] = [
-  { key: "new", name: "New", color: "#118AB2", badge: "badge-cerulean", probability: 10, open: true },
-  { key: "qualified", name: "Qualified", color: "#FFC145", badge: "badge-marigold", probability: 25, open: true },
-  { key: "proposal", name: "Proposal", color: "#F78C6B", badge: "badge-coral", probability: 50, open: true },
-  { key: "negotiation", name: "Negotiation", color: "#073B4C", badge: "badge-midnight", probability: 75, open: true },
-  { key: "won", name: "Won", color: "#06D6A0", badge: "badge-green", probability: 100, open: false },
-  { key: "lost", name: "Lost", color: "#CDD8DB", badge: "badge-mist", probability: 0, open: false },
+  { key: "new", name: "New", color: "var(--cerulean)", badge: "badge-cerulean", probability: 10, open: true },
+  {
+    key: "qualified",
+    name: "Qualified",
+    color: "var(--marigold)",
+    badge: "badge-marigold",
+    probability: 25,
+    open: true,
+  },
+  { key: "proposal", name: "Proposal", color: "var(--coral)", badge: "badge-coral", probability: 50, open: true },
+  {
+    key: "negotiation",
+    name: "Negotiation",
+    color: "var(--stage-negotiation)",
+    badge: "badge-midnight",
+    probability: 75,
+    open: true,
+  },
+  { key: "won", name: "Won", color: "var(--sea-green)", badge: "badge-green", probability: 100, open: false },
+  { key: "lost", name: "Lost", color: "var(--stage-lost)", badge: "badge-mist", probability: 0, open: false },
 ];
 
 export const STAGE_KEYS: Stage[] = STAGES.map((s) => s.key);

@@ -18,11 +18,11 @@ function StageTick({
 }) {
   const name = payload?.value ?? "";
   return (
-    <text x={x} y={y} textAnchor="end" fill="#073B4C" fontFamily="Instrument Sans, sans-serif">
+    <text x={x} y={y} textAnchor="end" fill="var(--ink)" fontFamily="Instrument Sans, sans-serif">
       <tspan x={x} dy={-2} fontSize={13} fontWeight={600}>
         {name}
       </tspan>
-      <tspan x={x} dy={14} fontSize={11} fill="rgba(7, 59, 76, 0.65)">
+      <tspan x={x} dy={14} fontSize={11} fill="var(--ink-muted)">
         {formatCount(counts.get(name) ?? 0, "deal")}
       </tspan>
     </text>
@@ -61,7 +61,7 @@ export function Funnel({ rows }: { rows: Dashboard["funnel"] }) {
             tick={<StageTick counts={counts} />}
           />
           <Tooltip
-            cursor={{ fill: "rgba(7, 59, 76, 0.04)" }}
+            cursor={{ fill: "var(--funnel-hover)", stroke: "var(--chart-hover-ring)" }}
             content={({ active, payload }) => {
               const row = active && payload?.[0]?.payload;
               if (!row) return null;
@@ -78,7 +78,7 @@ export function Funnel({ rows }: { rows: Dashboard["funnel"] }) {
             {data.map((row) => (
               <Cell key={row.stage} fill={row.color} />
             ))}
-            <LabelList dataKey="label" position="right" offset={10} className="chart-label" fill="#073B4C" />
+            <LabelList dataKey="label" position="right" offset={10} className="chart-label" fill="var(--ink)" />
           </Bar>
         </BarChart>
       </ResponsiveContainer>

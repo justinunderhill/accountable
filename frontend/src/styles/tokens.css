@@ -1,34 +1,179 @@
-/* Brand tokens from docs/spec.md. Light mode only for the MVP. */
+/* Every color, shadow, radius and font in the app, from docs/spec.md. Nothing else writes a color out. */
 :root {
+  /* Surfaces */
   --page: #f0f4f5;
   --panel: #ffffff;
+  --raised: #ffffff;
+  --divider: #cdd8db;
+  --line: #e3eaec;
+
+  /* Text */
   --ink: #073b4c;
   --ink-muted: rgba(7, 59, 76, 0.65);
   --ink-faint: rgba(7, 59, 76, 0.45);
+  --placeholder: #757575;
+  --sea-green-ink: #047a5b;
+  --marigold-ink: #8a5a00;
+  --coral-ink: #b4441f;
+  --cerulean-ink: #0b6e8f;
+  --link-hover: #118ab2;
+  --raspberry-ink: #c8234f;
+
+  /* Brand colors */
   --sea-green: #06d6a0;
   --sea-green-hover: #05c493;
-  --sea-green-ink: #047a5b;
   --marigold: #ffc145;
-  --marigold-ink: #8a5a00;
   --coral: #f78c6b;
-  --coral-ink: #b4441f;
   --cerulean: #118ab2;
-  --cerulean-ink: #0b6e8f;
   --raspberry: #ef476f;
-  --raspberry-ink: #c8234f;
+  --midnight: #073b4c;
   --sea-mist: #cdd8db;
-  --line: #e3eaec;
+
+  /* The two stages whose color changes with the mode */
+  --stage-negotiation: #073b4c;
+  --stage-lost: #cdd8db;
+  --stage-lost-ring: rgba(7, 59, 76, 0.35);
+
+  /* Short messages, and the solid red of deletes and errors */
+  --message: #073b4c;
+  --message-ink: #ffffff;
+  --danger: #c8234f;
+  --danger-hover: #ad1c43;
+  --danger-ink: #ffffff;
+  --danger-close-hover: rgba(255, 255, 255, 0.15);
+
+  /* Faint tints, for controls and hover */
+  --rail-hover: rgba(205, 216, 219, 0.1);
+  --button: rgba(7, 59, 76, 0.06);
+  --button-hover: rgba(7, 59, 76, 0.1);
   --tint: rgba(7, 59, 76, 0.045);
   --tint-hover: rgba(7, 59, 76, 0.07);
+  --row-hover: rgba(7, 59, 76, 0.035);
+  --track: rgba(7, 59, 76, 0.06);
+  --track-hover: rgba(255, 255, 255, 0.6);
+  --column-link: rgba(255, 255, 255, 0.6);
+  --count-pill: rgba(7, 59, 76, 0.08);
+  --group-count: rgba(7, 59, 76, 0.07);
+  --chip-done: rgba(7, 59, 76, 0.08);
+  --bar-hover: rgba(7, 59, 76, 0.05);
+  --funnel-hover: rgba(7, 59, 76, 0.04);
+  --chart-cursor: rgba(7, 59, 76, 0.45);
+  --chart-hover-ring: #cccccc;
 
+  /* Pale tints, behind badges, icons and alerts */
+  --badge-cerulean: rgba(17, 138, 178, 0.16);
+  --badge-marigold: rgba(255, 193, 69, 0.24);
+  --badge-coral: rgba(247, 140, 107, 0.2);
+  --badge-green: rgba(6, 214, 160, 0.18);
+  --badge-raspberry: rgba(239, 71, 111, 0.16);
+  --badge-negotiation: rgba(7, 59, 76, 0.1);
+  --badge-lost: rgba(205, 216, 219, 0.55);
+  --icon-call: rgba(17, 138, 178, 0.12);
+  --icon-email: rgba(247, 140, 107, 0.18);
+  --icon-note: rgba(255, 193, 69, 0.22);
+  --icon-danger-hover: rgba(239, 71, 111, 0.14);
+  --avatar: rgba(17, 138, 178, 0.14);
+  --chip-follow-up: rgba(17, 138, 178, 0.14);
+  --option-active: rgba(17, 138, 178, 0.1);
+  --tile-soon: rgba(17, 138, 178, 0.1);
+  --tile-overdue: rgba(239, 71, 111, 0.12);
+  --form-error: rgba(239, 71, 111, 0.12);
+  --danger-quiet: rgba(239, 71, 111, 0.1);
+  --danger-quiet-hover: rgba(239, 71, 111, 0.18);
+  --column-over: rgba(6, 214, 160, 0.12);
+  --card-placeholder: rgba(6, 214, 160, 0.16);
+
+  /* Shadows, and the shade behind dialogs */
+  --dialog-shade: rgba(7, 59, 76, 0.35);
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.06), 0 2px 8px rgba(7, 59, 76, 0.04);
   --shadow-lift: 0 2px 10px rgba(7, 59, 76, 0.12);
+  --shadow-tooltip: 0 4px 16px rgba(7, 59, 76, 0.16);
+  --shadow-menu: 0 8px 28px rgba(7, 59, 76, 0.2);
+  --shadow-message: 0 6px 20px rgba(7, 59, 76, 0.25);
   --shadow-drag: 0 12px 32px rgba(7, 59, 76, 0.28);
   --shadow-dialog: 0 20px 60px rgba(7, 59, 76, 0.3);
+
   --radius: 12px;
   --radius-card: 10px;
 
   --sans: "Instrument Sans", system-ui, sans-serif;
   --serif: "Instrument Serif", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Dark mode: only what differs from light. Set on <html> by index.html and lib/colorMode.ts. */
+:root[data-color-mode="dark"] {
+  /* Chrome's own controls follow too: date pickers, select lists, checkboxes and scrollbars. */
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #000000;
+  --raised: #073b4c;
+  --divider: #2f4a54;
+  --line: #16303a;
+
+  --ink: #cdd8db;
+  --ink-muted: rgba(205, 216, 219, 0.75);
+  --ink-faint: rgba(205, 216, 219, 0.65);
+  --placeholder: rgba(205, 216, 219, 0.65);
+  --sea-green-ink: #5be7c4;
+  --marigold-ink: #ffd27a;
+  --coral-ink: #fbb49d;
+  --cerulean-ink: #6cc7e6;
+  --link-hover: #9adbf0;
+  --raspberry-ink: #ff9db2;
+
+  --stage-negotiation: #cdd8db;
+  --stage-lost: #5f7c87;
+  --stage-lost-ring: rgba(205, 216, 219, 0.35);
+
+  --message: #cdd8db;
+  --message-ink: #073b4c;
+
+  --button: rgba(205, 216, 219, 0.14);
+  --button-hover: rgba(205, 216, 219, 0.22);
+  --tint: rgba(205, 216, 219, 0.07);
+  --tint-hover: rgba(205, 216, 219, 0.14);
+  --row-hover: rgba(205, 216, 219, 0.08);
+  --track: rgba(205, 216, 219, 0.1);
+  --track-hover: rgba(7, 59, 76, 0.6);
+  --column-link: rgba(0, 0, 0, 0.5);
+  --count-pill: rgba(205, 216, 219, 0.14);
+  --group-count: rgba(205, 216, 219, 0.14);
+  --chip-done: rgba(205, 216, 219, 0.14);
+  --bar-hover: rgba(205, 216, 219, 0.1);
+  --funnel-hover: rgba(205, 216, 219, 0.08);
+  --chart-cursor: rgba(205, 216, 219, 0.45);
+  --chart-hover-ring: #2f4a54;
+
+  --badge-cerulean: rgba(17, 138, 178, 0.32);
+  --badge-marigold: rgba(255, 193, 69, 0.2);
+  --badge-coral: rgba(247, 140, 107, 0.24);
+  --badge-green: rgba(6, 214, 160, 0.2);
+  --badge-raspberry: rgba(239, 71, 111, 0.28);
+  --badge-negotiation: rgba(205, 216, 219, 0.3);
+  --badge-lost: rgba(95, 124, 135, 0.3);
+  --icon-call: rgba(17, 138, 178, 0.28);
+  --icon-email: rgba(247, 140, 107, 0.22);
+  --icon-note: rgba(255, 193, 69, 0.18);
+  --icon-danger-hover: rgba(239, 71, 111, 0.28);
+  --avatar: rgba(17, 138, 178, 0.24);
+  --chip-follow-up: rgba(17, 138, 178, 0.32);
+  --option-active: rgba(4, 35, 46, 0.7);
+  --tile-soon: rgba(17, 138, 178, 0.26);
+  --tile-overdue: rgba(239, 71, 111, 0.24);
+  --form-error: rgba(239, 71, 111, 0.24);
+  --danger-quiet: rgba(239, 71, 111, 0.2);
+  --danger-quiet-hover: rgba(239, 71, 111, 0.3);
+  --column-over: rgba(6, 214, 160, 0.14);
+  --card-placeholder: rgba(6, 214, 160, 0.18);
+
+  --dialog-shade: rgba(7, 59, 76, 0.7);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-lift: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --shadow-tooltip: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-menu: 0 8px 28px rgba(0, 0, 0, 0.6);
+  --shadow-message: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --shadow-drag: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --shadow-dialog: 0 20px 60px rgba(0, 0, 0, 0.6);
 }

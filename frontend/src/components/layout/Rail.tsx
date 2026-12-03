@@ -1,5 +1,6 @@
 import { NavLink, Link } from "react-router";
 import { Briefcase, Building2, Columns3, LayoutDashboard, Users } from "lucide-react";
+import { ModeToggle } from "./ModeToggle";
 
 const ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -23,6 +24,7 @@ export function Rail() {
           </NavLink>
         ))}
       </nav>
+      <ModeToggle />
     </aside>
   );
 }

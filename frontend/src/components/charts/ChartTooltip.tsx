@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** The white tooltip panel every chart uses: a heading, the exact figure, and a line of detail. */
+/** The tooltip panel every chart uses: a heading, the exact figure, and a line of detail. */
 export function ChartTooltip({ heading, value, detail }: { heading: ReactNode; value: ReactNode; detail?: ReactNode }) {
   return (
     <div className="tt" role="tooltip">
@@ -12,7 +12,7 @@ export function ChartTooltip({ heading, value, detail }: { heading: ReactNode; v
 }
 
 export const AXIS = {
-  tick: { fill: "rgba(7, 59, 76, 0.65)", fontFamily: "JetBrains Mono, monospace", fontSize: 11 },
-  stroke: "#CDD8DB",
+  tick: { fill: "var(--ink-muted)", fontFamily: "JetBrains Mono, monospace", fontSize: 11 },
+  stroke: "var(--divider)",
 };
-export const GRID = "#E3EAEC";
+export const GRID = "var(--line)";

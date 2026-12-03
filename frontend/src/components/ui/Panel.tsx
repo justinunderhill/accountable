@@ -9,7 +9,7 @@ interface PanelProps {
   children?: ReactNode;
 }
 
-/** A white, rounded panel with an optional title row. */
+/** A rounded panel with an optional title row. */
 export function Panel({ title, sub, action, flush, className, children }: PanelProps) {
   return (
     <section className={`panel${flush ? " panel-flush" : ""}${className ? ` ${className}` : ""}`}>

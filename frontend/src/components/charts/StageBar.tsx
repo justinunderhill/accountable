@@ -11,8 +11,8 @@ interface StageBarProps {
 }
 
 /**
- * The open pipeline as one bar split by stage, with a 2px white gap between
- * segments. The full version has a legend naming each stage with its value.
+ * The open pipeline as one bar split by stage, with a 2px gap in the panel
+ * color between segments. The full version has a legend naming each stage with its value.
  */
 export function StageBar({ rows, compact }: StageBarProps) {
   const total = rows.reduce((sum, r) => sum + r.value_cents, 0);
@@ -62,7 +62,7 @@ export function StageBar({ rows, compact }: StageBarProps) {
                 dataKey={r.stage}
                 stackId="open"
                 fill={stageInfo(r.stage).color}
-                stroke="#fff"
+                stroke="var(--panel)"
                 strokeWidth={2}
                 isAnimationActive={false}
               />

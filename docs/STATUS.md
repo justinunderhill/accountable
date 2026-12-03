@@ -1,6 +1,6 @@
 # Status
 
-The MVP from `docs/changes/mvp/plan.md` is built: all nine phases are done, and `npm test` passes.
+The MVP from `docs/changes/mvp/plan.md` and dark mode from `docs/changes/dark-mode/plan.md` are built, and `npm run check` passes.
 
 ## How to run it
 
@@ -38,6 +38,9 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 - **Hooks.** A lefthook pre-commit hook formats the staged files, then runs lint, types and gitleaks, in about 7 seconds. Two Claude Code hooks run `npm run check:quick` at the end of each turn and block edits to `.env`. `AGENTS.md` describes all three.
 - **CI.** `.github/workflows/ci.yml` runs gitleaks and then `npm run check` on every push to any branch. If it fails, the run has the Playwright report to download.
 - **Improvement step.** `docs/IMPROVE.md` says how to improve the harness at Deploy, after the review fixes and before the merge. `AGENTS.md` points to it.
+- **Dark mode.** A toggle at the bottom of the rail switches every page, and the choice is kept in the browser. Every color is a token in `tokens.css`, with the dark values in one block, and `colors.test.ts` fails if a color is written out anywhere else. `index.html` applies the saved mode before the first paint. Screenshots are in `docs/changes/dark-mode/`.
+  - **Light mode is unchanged.** 71 screenshots of pages, forms, dialogs, messages, hovers and a drag match the code from before the change, with no pixels different outside the toggle. They were taken with Chrome's GPU drawing off, because the GPU smooths rounded corners slightly differently once the toggle is on the page.
+  - **Dark text is readable.** `e2e/dark-mode.spec.ts` measures the text on each screen and expects 4.5:1 or better.
 
 ## Checks in Phase 9
 
@@ -75,4 +78,6 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 
 ## Still to do
 
+- **Dark mode needs a person to open Chrome's own popups.** The screenshots can't show an open date picker or an open Stage or Status list. Their fields are set to Chrome's dark scheme, and that's as far as the checks go.
+- **The tooltip on the open pipeline bar is cut off.** The bar hides anything outside its rounded corners, so most of the tooltip is lost, in both modes. It was like this before dark mode, which left light mode as it was.
 - **Success criterion 8 in the MVP's intent needs a person.** Someone should use the app end to end in Chrome with DevTools open, the way a salesperson would. The automated checks above don't replace that.
