@@ -30,6 +30,7 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
 - **Phase 8, dashboard.** Mockup C's layout, with tooltips and stage labels on every chart.
 - **Phase 9, finish and check.** See below.
 - **Docs reorganized for future changes.** `docs/spec.md` now describes the whole product, checked against the code. Each change gets a folder in `docs/changes/`, and the MVP's intent and plan are in `docs/changes/mvp/`.
+- **Coding standards.** `docs/STANDARDS.md` is linked from `AGENTS.md`, and reviews check changes against it.
 
 ## Checks in Phase 9
 
