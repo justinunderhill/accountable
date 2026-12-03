@@ -45,7 +45,11 @@ export function Timeline({ entries, showDeal, emptyLine }: TimelineProps) {
           ),
         )}
       </ol>
-      <ActivityForm open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} activity={editing ?? undefined} />
+      <ActivityForm
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        activity={editing ?? undefined}
+      />
       {deleting && (
         <ConfirmDelete kind="activity" id={deleting.id} open onOpenChange={(o) => !o && setDeleting(null)} />
       )}
@@ -112,7 +116,12 @@ function ActivityEntry({
         </p>
       </div>
       <div className="tl-actions">
-        <button type="button" className="icon-btn" aria-label={`Edit ${TYPE_LABELS[type].toLowerCase()}`} onClick={onEdit}>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={`Edit ${TYPE_LABELS[type].toLowerCase()}`}
+          onClick={onEdit}
+        >
           <Pencil size={15} aria-hidden="true" />
         </button>
         <button
@@ -136,7 +145,11 @@ export function FollowUpChip({ entry }: { entry: TimelineEntry }) {
   const date = entry.follow_up_date!;
   const state = today ? followUpState(date, Boolean(entry.done), today) : "later";
   const label =
-    state === "done" ? "Done" : state === "overdue" ? `Overdue: ${formatShortDate(date)}` : `Follow up ${formatShortDate(date)}`;
+    state === "done"
+      ? "Done"
+      : state === "overdue"
+        ? `Overdue: ${formatShortDate(date)}`
+        : `Follow up ${formatShortDate(date)}`;
 
   const toggle = async () => {
     try {

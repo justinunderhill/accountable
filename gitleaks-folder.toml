@@ -1,0 +1,9 @@
+# For scanning the working folder, which includes files git ignores. The scan of the git
+# history doesn't use this file, so it still catches a .env that gets committed.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env, and the Python packages uv installs"
+paths = ['''^(\./)?\.env$''', '''^(\./)?\.venv[\/]''']

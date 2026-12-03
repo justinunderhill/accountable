@@ -22,10 +22,6 @@ export function formatMoneyShort(cents: number): string {
   return `$${millions}M`;
 }
 
-export function formatPercent(value: number): string {
-  return `${value}%`;
-}
-
 export function formatCount(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 }

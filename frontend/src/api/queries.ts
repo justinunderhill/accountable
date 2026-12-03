@@ -53,8 +53,7 @@ export const useOrganization = (id: number) =>
 export const useIndustries = () =>
   useQuery({ queryKey: keys.industries, queryFn: () => api.get<string[]>("/organizations/industries") });
 
-export const useContacts = () =>
-  useQuery({ queryKey: keys.contacts, queryFn: () => api.get<Contact[]>("/contacts") });
+export const useContacts = () => useQuery({ queryKey: keys.contacts, queryFn: () => api.get<Contact[]>("/contacts") });
 
 export const useContact = (id: number) =>
   useQuery({ queryKey: keys.contact(id), queryFn: () => api.get<ContactDetail>(`/contacts/${id}`) });
@@ -83,7 +82,8 @@ const PATHS: Record<RecordKind, string> = {
 export const useDeleteImpact = (kind: RecordKind, id: number, enabled: boolean) =>
   useQuery({
     queryKey: ["delete-impact", kind, id],
-    queryFn: () => (kind === "activity" ? Promise.resolve(null) : api.get<Impact>(`${PATHS[kind]}/${id}/delete-impact`)),
+    queryFn: () =>
+      kind === "activity" ? Promise.resolve(null) : api.get<Impact>(`${PATHS[kind]}/${id}/delete-impact`),
     enabled,
     staleTime: 0,
     gcTime: 0,
@@ -128,8 +128,7 @@ export function useDeleteRecord() {
     mutationFn: ({ kind, id }: { kind: RecordKind; id: number }) => api.delete(`${PATHS[kind]}/${id}`),
     onSettled: (_data, _error, { kind, id }) => {
       const plural = PATHS[kind].slice(1);
-      const isGone = (key: readonly unknown[]) =>
-        key[0] === "delete-impact" || (key[0] === plural && key[1] === id);
+      const isGone = (key: readonly unknown[]) => key[0] === "delete-impact" || (key[0] === plural && key[1] === id);
       return client.invalidateQueries({ predicate: (q) => !isGone(q.queryKey) });
     },
   });

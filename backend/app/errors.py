@@ -4,14 +4,15 @@ A 422 response looks like:
     {"detail": "Some fields need fixing.", "errors": {"name": "Enter a name."}}
 """
 
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from fastapi.responses import JSONResponse
 
 FIX_FIELDS = "Some fields need fixing."
 
-# Messages for Pydantic's own error types. Our validators raise ValueError with
-# their own message, which is used as it is.
+# Messages for Pydantic's own error types. Our validators raise
+# InvalidField with their own message, which is used as it is.
 _MESSAGES = {
     "missing": "This is required.",
     "int_parsing": "Enter a whole number.",
@@ -49,6 +50,10 @@ _MISSING = {
 }
 
 
+class InvalidField(ValueError):
+    """A request field that needs fixing, with the message to show. Pydantic reports any ValueError as a 422."""
+
+
 class ApiError(Exception):
     def __init__(self, status_code: int, detail: str, **extra: Any):
         self.status_code = status_code
@@ -67,7 +72,7 @@ def field_errors(errors: dict[str, str]) -> ApiError:
     return ApiError(422, FIX_FIELDS, errors=errors)
 
 
-def _message(error: dict, field: str) -> str:
+def _message(error: Mapping[str, Any], field: str) -> str:
     if error.get("type") == "missing" and field in _MISSING:
         return _MISSING[field]
     if error.get("type") == "value_error":
@@ -78,7 +83,7 @@ def _message(error: dict, field: str) -> str:
     return _MESSAGES.get(error.get("type", ""), error.get("msg", "This value isn't valid."))
 
 
-def validation_error_response(errors: list[dict]) -> JSONResponse:
+def validation_error_response(errors: Sequence[Mapping[str, Any]]) -> JSONResponse:
     by_field: dict[str, str] = {}
     for error in errors:
         loc = [part for part in error.get("loc", ()) if part != "body"]

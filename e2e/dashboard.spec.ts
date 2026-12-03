@@ -63,7 +63,12 @@ test("the figures match the deals", async ({ page, api }) => {
 test("marking a deal won and adding a follow-up change the dashboard", async ({ page, api }) => {
   const day = await today(api);
   const contact = await api.contact({ name: unique("Dash Contact") });
-  const deal = await api.deal({ name: unique("Dash win"), contact_id: contact.id, stage: "negotiation", value_cents: 4_200_000 });
+  const deal = await api.deal({
+    name: unique("Dash win"),
+    contact_id: contact.id,
+    stage: "negotiation",
+    value_cents: 4_200_000,
+  });
 
   await page.goto("/");
   const before = await figures(page);
@@ -99,12 +104,18 @@ test("the line chart, bar chart, funnel and stage bar are all there, with toolti
   await page.goto("/");
   const tooltip = page.locator(".tt");
 
-  await page.getByTestId("revenue-chart").locator(".recharts-surface").hover({ position: { x: 300, y: 120 } });
+  await page
+    .getByTestId("revenue-chart")
+    .locator(".recharts-surface")
+    .hover({ position: { x: 300, y: 120 } });
   await expect(tooltip).toBeVisible();
   await expect(tooltip).toContainText(/\$[\d,]+/);
   await expect(tooltip).toContainText(/deals? won/);
 
-  await page.getByTestId("deals-chart").locator(".recharts-surface").hover({ position: { x: 150, y: 150 } });
+  await page
+    .getByTestId("deals-chart")
+    .locator(".recharts-surface")
+    .hover({ position: { x: 150, y: 150 } });
   await expect(tooltip).toContainText(/\d+ deals? won/);
 
   const funnel = page.getByTestId("funnel-chart");

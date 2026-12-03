@@ -92,12 +92,7 @@ export function Organizations() {
         organization={editing ?? undefined}
       />
       {deleting && (
-        <ConfirmDelete
-          kind="organization"
-          id={deleting.id}
-          open
-          onOpenChange={(open) => !open && setDeleting(null)}
-        />
+        <ConfirmDelete kind="organization" id={deleting.id} open onOpenChange={(open) => !open && setDeleting(null)} />
       )}
     </main>
   );

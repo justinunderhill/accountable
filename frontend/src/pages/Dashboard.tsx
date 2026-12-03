@@ -18,7 +18,13 @@ export function Dashboard() {
   const [adding, setAdding] = useState(false);
   return (
     <>
-      <PageState query={dashboard}>{(data) => <DashboardView data={data} onAdd={() => setAdding(true)} />}</PageState>
+      {dashboard.data ? (
+        <DashboardView data={dashboard.data} onAdd={() => setAdding(true)} />
+      ) : (
+        <main className="main">
+          <PageState query={dashboard}>{() => null}</PageState>
+        </main>
+      )}
       <DealForm open={adding} onOpenChange={setAdding} />
     </>
   );
@@ -57,9 +63,7 @@ function DashboardView({ data, onAdd }: { data: DashboardData; onAdd: () => void
             <div className="kpi-value num" data-testid="kpi-open">
               <Money cents={figures.open_pipeline_cents} />
             </div>
-            <div className="kpi-sub">
-              {formatCount(figures.open_count, "open deal")} across four stages
-            </div>
+            <div className="kpi-sub">{formatCount(figures.open_count, "open deal")} across four stages</div>
             <StageBar rows={data.open_by_stage} compact />
           </div>
           <div className="kpi">

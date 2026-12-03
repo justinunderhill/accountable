@@ -15,7 +15,12 @@ test("the app opens on the dashboard, and every section shows sample data", asyn
   await nav.getByRole("link", { name: "Pipeline" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Pipeline" })).toBeVisible();
   for (const stage of ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]) {
-    await expect(page.getByRole("region", { name: `${stage} column` }).locator("[data-deal-id]").first()).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: `${stage} column` })
+        .locator("[data-deal-id]")
+        .first(),
+    ).toBeVisible();
   }
 
   for (const [label, title, count] of [

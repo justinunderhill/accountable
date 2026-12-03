@@ -3,20 +3,24 @@ import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { useContacts, useOrganizations, useSaveDeal, useToday } from "../../api/queries";
-import type { Deal, Stage } from "../../api/types";
+import type { Contact, Deal, Stage } from "../../api/types";
 import { addDays } from "../../lib/dates";
 import { centsToDollars, dollarsToCents } from "../../lib/format";
 import { STAGES, defaultProbability, isClosedStage } from "../../lib/stages";
 import { Dialog } from "../ui/Dialog";
 import { SearchSelect } from "../ui/SearchSelect";
 import { useToast } from "../ui/Toast";
-import { Field, applyServerErrors, describe } from "./Field";
+import { Field, InputField, applyServerErrors, describe } from "./Field";
+import { FormActions } from "./FormActions";
 
 const WHOLE = /^\d+$/;
 
 const schema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(200, "Keep this to 200 characters or fewer."),
-  contact_id: z.number().nullable().refine((v) => v !== null, "Pick a main contact."),
+  contact_id: z
+    .number()
+    .nullable()
+    .refine((v) => v !== null, "Pick a main contact."),
   organization_id: z.number().nullable(),
   stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]),
   value: z
@@ -54,6 +58,32 @@ export function DealForm(props: Props) {
   return props.open && today ? <DealFormBody {...props} today={today} /> : null;
 }
 
+function newDeal(today: string, defaults: DealDefaults = {}, contacts: Contact[] = []): Values {
+  const stage = defaults.stage ?? "new";
+  const contact = contacts.find((c) => c.id === defaults.contact_id);
+  return {
+    name: "",
+    contact_id: defaults.contact_id ?? null,
+    organization_id: defaults.organization_id ?? contact?.organization_id ?? null,
+    stage,
+    value: "",
+    probability: String(defaultProbability(stage)),
+    close_date: isClosedStage(stage) ? today : addDays(today, 30),
+  };
+}
+
+function valuesOf(deal: Deal): Values {
+  return {
+    name: deal.name,
+    contact_id: deal.contact_id,
+    organization_id: deal.organization_id,
+    stage: deal.stage,
+    value: String(centsToDollars(deal.value_cents)),
+    probability: String(deal.probability),
+    close_date: deal.close_date,
+  };
+}
+
 function DealFormBody({ open, onOpenChange, deal, defaults, onSaved, today }: Props & { today: string }) {
   const save = useSaveDeal();
   const contacts = useContacts().data;
@@ -70,33 +100,6 @@ function DealFormBody({ open, onOpenChange, deal, defaults, onSaved, today }: Pr
     [organizations],
   );
 
-  const initial = useMemo<Values>(() => {
-    if (deal) {
-      return {
-        name: deal.name,
-        contact_id: deal.contact_id,
-        organization_id: deal.organization_id,
-        stage: deal.stage,
-        value: String(centsToDollars(deal.value_cents)),
-        probability: String(deal.probability),
-        close_date: deal.close_date,
-      };
-    }
-    const stage = defaults?.stage ?? "new";
-    const contact = contacts?.find((c) => c.id === defaults?.contact_id);
-    return {
-      name: "",
-      contact_id: defaults?.contact_id ?? null,
-      organization_id: defaults?.organization_id ?? contact?.organization_id ?? null,
-      stage,
-      value: "",
-      probability: String(defaultProbability(stage)),
-      close_date: isClosedStage(stage) ? today : addDays(today, 30),
-    };
-    // The form keeps its own state once open; only the first values matter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const {
     register,
     control,
@@ -104,7 +107,10 @@ function DealFormBody({ open, onOpenChange, deal, defaults, onSaved, today }: Pr
     setValue,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<Values, unknown, Output>({ resolver: zodResolver(schema), defaultValues: initial });
+  } = useForm<Values, unknown, Output>({
+    resolver: zodResolver(schema),
+    defaultValues: deal ? valuesOf(deal) : newDeal(today, defaults, contacts),
+  });
 
   // Picking a contact fills in their organization, which can then be changed or cleared.
   const pickContact = (id: number | null) => {
@@ -149,9 +155,7 @@ function DealFormBody({ open, onOpenChange, deal, defaults, onSaved, today }: Pr
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={deal ? "Edit deal" : "New deal"}>
       <form className="form" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <Field id="deal-name" label="Name" error={errors.name?.message}>
-          <input id="deal-name" className="input" autoComplete="off" {...register("name")} {...describe("deal-name", errors.name?.message)} />
-        </Field>
+        <InputField id="deal-name" label="Name" error={errors.name} {...register("name")} />
         <div className="form-two">
           <Field id="deal-contact" label="Main contact" error={errors.contact_id?.message}>
             <Controller
@@ -184,6 +188,8 @@ function DealFormBody({ open, onOpenChange, deal, defaults, onSaved, today }: Pr
                   placeholder="No organization"
                   searchPlaceholder="Search organizations"
                   clearable
+                  invalid={Boolean(errors.organization_id)}
+                  describedBy={errors.organization_id ? "deal-org-error" : undefined}
                 />
               )}
             />
@@ -199,15 +205,13 @@ function DealFormBody({ open, onOpenChange, deal, defaults, onSaved, today }: Pr
               ))}
             </select>
           </Field>
-          <Field id="deal-close" label="Close date" error={errors.close_date?.message}>
-            <input
-              id="deal-close"
-              className="input"
-              type="date"
-              {...register("close_date")}
-              {...describe("deal-close", errors.close_date?.message)}
-            />
-          </Field>
+          <InputField
+            id="deal-close"
+            label="Close date"
+            type="date"
+            error={errors.close_date}
+            {...register("close_date")}
+          />
         </div>
         <div className="form-two">
           <Field id="deal-value" label="Value (USD)" error={errors.value?.message}>
@@ -237,19 +241,12 @@ function DealFormBody({ open, onOpenChange, deal, defaults, onSaved, today }: Pr
             </div>
           </Field>
         </div>
-        {formError && (
-          <p className="form-error" role="alert">
-            {formError}
-          </p>
-        )}
-        <div className="dlg-actions">
-          <button type="button" className="btn" onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {deal ? "Save changes" : "Add deal"}
-          </button>
-        </div>
+        <FormActions
+          error={formError}
+          saveLabel={deal ? "Save changes" : "Add deal"}
+          saving={isSubmitting}
+          onCancel={() => onOpenChange(false)}
+        />
       </form>
     </Dialog>
   );

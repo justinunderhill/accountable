@@ -37,13 +37,16 @@ export function SearchSelect({
 }: SearchSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  // cmdk makes up its own id for the list, so it's read from the page.
+  const [listId, setListId] = useState<string>();
+  const rememberListId = (list: HTMLElement | null) => {
+    if (list) setListId(list.id);
+  };
   const selected = options.find((o) => o.value === value) ?? null;
 
   const matches = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    const found = needle
-      ? options.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(needle))
-      : options;
+    const found = needle ? options.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(needle)) : options;
     return found.slice(0, LIMIT);
   }, [options, search]);
 
@@ -61,7 +64,9 @@ export function SearchSelect({
             id={id}
             type="button"
             role="combobox"
+            aria-haspopup="listbox"
             aria-expanded={open}
+            aria-controls={open ? listId : undefined}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
             className={`input select-trigger${selected ? "" : " is-placeholder"}`}
@@ -78,15 +83,15 @@ export function SearchSelect({
       </div>
       <Popover.Portal>
         <Popover.Content className="select-pop" align="start" sideOffset={4}>
+          {/* The popover moves the focus to its first field, the search box, when it opens. */}
           <Command shouldFilter={false} label={placeholder}>
             <Command.Input
               className="select-search"
               placeholder={searchPlaceholder}
               value={search}
               onValueChange={setSearch}
-              autoFocus
             />
-            <Command.List className="select-list">
+            <Command.List className="select-list" ref={rememberListId}>
               <Command.Empty className="select-empty">Nothing matches.</Command.Empty>
               {matches.map((o) => (
                 <Command.Item

@@ -64,7 +64,10 @@ export const Column = memo(function Column({ stage, deals, onAdd, onOpen }: Colu
             {formatMoney(totals.total_cents)}
           </span>
           <span className="col-exp">
-            Expected <span className="num" data-testid="column-expected">{formatMoney(totals.expected_cents)}</span>
+            Expected{" "}
+            <span className="num" data-testid="column-expected">
+              {formatMoney(totals.expected_cents)}
+            </span>
           </span>
         </div>
       </header>

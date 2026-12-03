@@ -59,16 +59,18 @@ test("a card dragged within its column stays where it was dropped after a refres
   const ours = () =>
     column(page, "Negotiation")
       .locator("[data-deal-id]")
-      .evaluateAll((els, ids) => els.map((e) => Number(e.getAttribute("data-deal-id"))).filter((id) => ids.includes(id)), [
-        a.id,
-        b.id,
-        c.id,
-      ]);
+      .evaluateAll(
+        (els, ids) => els.map((e) => Number(e.getAttribute("data-deal-id"))).filter((id) => ids.includes(id)),
+        [a.id, b.id, c.id],
+      );
   expect(await ours()).toEqual([c.id, b.id, a.id]);
 
   // Drop the top card just below the third one.
   const target = (await card(page, a.id).boundingBox())!;
-  await dragTo(page, await center(card(page, c.id)), { x: target.x + target.width / 2, y: target.y + target.height - 6 });
+  await dragTo(page, await center(card(page, c.id)), {
+    x: target.x + target.width / 2,
+    y: target.y + target.height - 6,
+  });
   await expect.poll(ours).toEqual([b.id, a.id, c.id]);
 
   await page.waitForLoadState("networkidle");
@@ -116,7 +118,12 @@ test("board and column totals change as soon as the card drops, before the serve
 });
 
 test("dragging to Won gives today's close date and drops the deal out of the open totals", async ({ page, api }) => {
-  const deal = await api.deal({ name: unique("Signed today"), stage: "negotiation", value_cents: 2_000_000, close_date: "2031-06-30" });
+  const deal = await api.deal({
+    name: unique("Signed today"),
+    stage: "negotiation",
+    value_cents: 2_000_000,
+    close_date: "2031-06-30",
+  });
   const day = await today(page);
   await page.goto("/pipeline");
   const openBefore = money(await page.getByTestId("board-open").textContent());
@@ -126,7 +133,9 @@ test("dragging to Won gives today's close date and drops the deal out of the ope
   const won = column(page, "Won").locator(card(page, deal.id));
   await expect(won).toContainText(shortDate(day));
   await expect(won).toContainText("100%");
-  await expect(page.getByText(`${deal.name} marked as won. Close date set to ${longDate(day)}.`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(`${deal.name} marked as won. Close date set to ${longDate(day)}.`, { exact: true }),
+  ).toBeVisible();
   expect(money(await page.getByTestId("board-open").textContent())).toBe(openBefore - 20_000);
   expect(money(await page.getByTestId("board-count").textContent())).toBe(countBefore - 1);
 
@@ -162,8 +171,12 @@ test("a card can be moved with the keyboard, and Enter opens the deal", async ({
   const deal = await api.deal({ name: unique("Keyboard mover"), stage: "new" });
   await page.goto("/pipeline");
   await card(page, deal.id).focus();
+  // The board takes a moment to follow each key, and says so to screen readers when it has.
+  const announcement = page.locator('[id^="DndLiveRegion"]');
   await page.keyboard.press("Space");
+  await expect(announcement).toContainText("is over position 1 in New");
   await page.keyboard.press("ArrowRight");
+  await expect(announcement).toContainText("in Qualified");
   await page.keyboard.press("Space");
   await expect(column(page, "Qualified").locator(card(page, deal.id))).toBeVisible();
   await page.waitForLoadState("networkidle");

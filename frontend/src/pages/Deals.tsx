@@ -143,8 +143,12 @@ export function Deals() {
               rowName={(d) => d.name}
               onEdit={setEditing}
               onDelete={setDeleting}
-              emptyLine="Nothing here yet. Add your first deal."
-              emptyAction={addButton}
+              emptyLine={
+                stage
+                  ? `No ${stageName(stage).toLowerCase()} deals at the moment.`
+                  : "Nothing here yet. Add your first deal."
+              }
+              emptyAction={stage ? undefined : addButton}
             />
           </section>
         )}

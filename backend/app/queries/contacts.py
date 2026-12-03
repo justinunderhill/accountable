@@ -40,8 +40,8 @@ def create(conn: sa.Connection, data: dict) -> dict:
     _check_organization(conn, data)
     stamp = clock.stamp()
     contact_id = conn.execute(
-        sa.insert(contacts).values(**data, created_at=stamp, updated_at=stamp)
-    ).inserted_primary_key[0]
+        sa.insert(contacts).values(**data, created_at=stamp, updated_at=stamp).returning(contacts.c.id)
+    ).scalar_one()
     return get_row(conn, contact_id)
 
 

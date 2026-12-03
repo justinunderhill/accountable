@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { aDeal } from "../../test/data";
 import { fakeApi, renderWithApp } from "../../test/render";
 import { DealForm, type DealDefaults } from "./DealForm";
 
@@ -140,5 +141,32 @@ describe("DealForm", () => {
     const name = screen.getByText("That name is taken.");
     expect(name.closest(".field")).toContainElement(screen.getByLabelText("Name"));
     expect(within(screen.getByRole("dialog")).getByLabelText("Name")).toHaveValue("Website redesign");
+  });
+
+  it("starts from the deal's details when editing, and keeps a probability set by hand", async () => {
+    const user = userEvent.setup();
+    const deal = aDeal({ probability: 40, probability_by_hand: true });
+    const calls = fakeApi({
+      "GET /api/health": () => ({ status: "ok", today: "2026-11-21" }),
+      "GET /api/contacts": () => CONTACTS,
+      "GET /api/organizations": () => ORGANIZATIONS,
+      "PATCH /api/deals/5": () => deal,
+    });
+    renderWithApp(<DealForm open onOpenChange={() => {}} deal={deal} />);
+    await screen.findByRole("dialog", { name: "Edit deal" });
+    expect(screen.getByLabelText("Value (USD)")).toHaveValue("10000");
+
+    await user.type(screen.getByLabelText("Name"), " and signs");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Deal saved")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({
+      name: "Store refit and signs",
+      contact_id: 1,
+      organization_id: 10,
+      stage: "proposal",
+      value_cents: 1_000_000,
+      probability: 40,
+      close_date: "2026-12-15",
+    });
   });
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  centsToDollars,
+  dollarsToCents,
   formatCount,
   formatDate,
   formatDateTime,
@@ -7,6 +9,7 @@ import {
   formatMoney,
   formatMoneyShort,
   formatMonth,
+  formatMonthYear,
   formatShortDate,
   initials,
 } from "./format";
@@ -46,6 +49,14 @@ describe("US date formats", () => {
   it("formats months", () => {
     expect(formatMonth("2026-03")).toBe("Mar");
     expect(formatMonth("2025-12", true)).toBe("December 2025");
+    expect(formatMonthYear("2025-12")).toBe("Dec 2025");
+  });
+});
+
+describe("dollars and cents", () => {
+  it("converts whole dollars both ways", () => {
+    expect(centsToDollars(1_250_000)).toBe(12_500);
+    expect(dollarsToCents(12_500)).toBe(1_250_000);
   });
 });
 
@@ -59,5 +70,6 @@ describe("small helpers", () => {
     expect(initials("Maria Lopez")).toBe("ML");
     expect(initials("Cher")).toBe("C");
     expect(initials("Anna de la Cruz")).toBe("AC");
+    expect(initials("  ")).toBe("?");
   });
 });

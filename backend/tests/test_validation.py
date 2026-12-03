@@ -13,7 +13,11 @@ def errors(response) -> dict:
 @pytest.fixture
 def ids(make):
     contact = make.contact()
-    return {"org": contact["organization_id"], "contact": contact["id"], "deal": make.deal(contact_id=contact["id"])["id"]}
+    return {
+        "org": contact["organization_id"],
+        "contact": contact["id"],
+        "deal": make.deal(contact_id=contact["id"])["id"],
+    }
 
 
 class TestOrganizations:
@@ -48,9 +52,7 @@ class TestOrganizations:
 
 class TestContacts:
     def test_blank_name_and_bad_email(self, client, ids):
-        response = client.post(
-            "/api/contacts", json={"name": "", "email": "maria@", "organization_id": ids["org"]}
-        )
+        response = client.post("/api/contacts", json={"name": "", "email": "maria@", "organization_id": ids["org"]})
         assert errors(response) == {
             "name": "Enter a name.",
             "email": "Enter a valid email address, such as name@company.com.",
@@ -119,6 +121,72 @@ class TestActivities:
             },
         )
         assert errors(response) == {"follow_up_date": "Enter a date, or leave it blank."}
+
+
+@pytest.fixture
+def paths(client, ids):
+    activity = {"type": "note", "description": "Hi", "occurred_at": "2026-11-20T09:00", "contact_id": ids["contact"]}
+    activity_id = client.post("/api/activities", json=activity).json()["id"]
+    return {
+        "organization": f"/api/organizations/{ids['org']}",
+        "contact": f"/api/contacts/{ids['contact']}",
+        "deal": f"/api/deals/{ids['deal']}",
+        "activity": f"/api/activities/{activity_id}",
+    }
+
+
+REQUIRED_FIELDS = [
+    ("organization", "name", "Enter a name."),
+    ("contact", "name", "Enter a name."),
+    ("contact", "organization_id", "Pick an organization."),
+    ("contact", "status", "Pick a status: lead, qualified or customer."),
+    ("deal", "name", "Enter a name."),
+    ("deal", "contact_id", "Pick a main contact."),
+    ("deal", "stage", "Pick a stage."),
+    ("deal", "value_cents", "Enter a value in whole dollars."),
+    ("deal", "probability", "Enter a probability from 0 to 100."),
+    ("deal", "close_date", "Enter a close date."),
+    ("activity", "type", "Pick note, call or email."),
+    ("activity", "description", "Enter a description."),
+    ("activity", "occurred_at", "Enter the date and time it happened."),
+    ("activity", "done", "Choose yes or no."),
+]
+
+
+@pytest.mark.parametrize(("record", "field", "message"), REQUIRED_FIELDS)
+def test_a_required_field_cant_be_changed_to_null(client, paths, record, field, message):
+    before = client.get(paths[record]).json() if record != "activity" else None
+    assert errors(client.patch(paths[record], json={field: None})) == {field: message}
+    if before:
+        assert client.get(paths[record]).json() == before
+
+
+@pytest.mark.parametrize("record", ["organization", "contact", "deal", "activity"])
+def test_a_patch_without_fields_changes_nothing(client, paths, record):
+    first = client.patch(paths[record], json={})
+    assert first.status_code == 200
+    assert client.patch(paths[record], json={}).json() == first.json()
+
+
+WRONG_TYPES = [
+    ("organization", "name", 5, "Enter a name."),
+    ("organization", "industry", 5, "Enter some text."),
+    ("organization", "website", ["https://acme.com"], "Enter some text."),
+    ("contact", "email", {"address": "maria@acme.com"}, "Enter some text."),
+    ("contact", "organization_id", True, "Pick an organization."),
+    ("contact", "organization_id", 0, "Pick an organization."),
+    ("deal", "value_cents", True, "Enter a value in whole dollars."),
+    ("deal", "value_cents", "lots", "Enter a value in whole dollars."),
+    ("deal", "value_cents", 10.5, "Enter a value in whole dollars."),
+    ("deal", "close_date", 20261201, "Enter a close date."),
+    ("deal", "close_date", "2026-02-30", "Enter a close date."),
+    ("activity", "done", "yes", "Choose yes or no."),
+]
+
+
+@pytest.mark.parametrize(("record", "field", "value", "message"), WRONG_TYPES)
+def test_a_value_of_the_wrong_type_is_a_422_with_a_message(client, paths, record, field, value, message):
+    assert errors(client.patch(paths[record], json={field: value})) == {field: message}
 
 
 def test_a_body_that_isnt_json_is_422(client):

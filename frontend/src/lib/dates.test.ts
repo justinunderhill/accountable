@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, followUpState, isLate } from "./dates";
+import { addDays, followUpState, greeting, isLate, nowForInput } from "./dates";
 import { formatDate, formatShortDate } from "./format";
 
 const TODAY = "2026-11-21";
@@ -31,6 +31,23 @@ describe("followUpState", () => {
   it("counts across a month end", () => {
     expect(followUpState("2026-12-05", false, "2026-11-28")).toBe("coming_up");
     expect(addDays("2026-12-29", 7)).toBe("2027-01-05");
+  });
+});
+
+describe("greeting", () => {
+  it("follows the time of day", () => {
+    const at = (hour: number, minute = 0) => greeting(new Date(2026, 10, 21, hour, minute));
+    expect(at(8)).toBe("Good morning");
+    expect(at(11, 59)).toBe("Good morning");
+    expect(at(12)).toBe("Good afternoon");
+    expect(at(17, 59)).toBe("Good afternoon");
+    expect(at(18)).toBe("Good evening");
+  });
+});
+
+describe("nowForInput", () => {
+  it("gives the local date and time for a date and time field", () => {
+    expect(nowForInput(new Date(2026, 10, 21, 9, 5))).toBe("2026-11-21T09:05");
   });
 });
 

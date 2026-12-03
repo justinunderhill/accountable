@@ -152,7 +152,13 @@ function DealView({ deal }: { deal: DealDetail }) {
 
       <DealForm open={editing} onOpenChange={setEditing} deal={deal} />
       <ActivityForm open={logging} onOpenChange={setLogging} target={{ deal_id: deal.id }} />
-      <ConfirmDelete kind="deal" id={deal.id} open={deleting} onOpenChange={setDeleting} onDeleted={() => navigate("/deals")} />
+      <ConfirmDelete
+        kind="deal"
+        id={deal.id}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => navigate("/deals")}
+      />
     </div>
   );
 }

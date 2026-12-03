@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
+import type { ComponentProps, ReactNode } from "react";
+import type { FieldError, FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { ApiError } from "../../api/client";
 
 interface FieldProps {
@@ -25,6 +25,22 @@ export function Field({ id, label, error, children, optional }: FieldProps) {
         </p>
       )}
     </div>
+  );
+}
+
+interface InputFieldProps extends ComponentProps<"input"> {
+  id: string;
+  label: string;
+  error?: FieldError;
+  optional?: boolean;
+}
+
+/** A field with a plain input. Pass the input's own props, such as `type` and what `register` returns. */
+export function InputField({ id, label, error, optional, ...input }: InputFieldProps) {
+  return (
+    <Field id={id} label={label} error={error?.message} optional={optional}>
+      <input id={id} className="input" autoComplete="off" {...input} {...describe(id, error?.message)} />
+    </Field>
   );
 }
 

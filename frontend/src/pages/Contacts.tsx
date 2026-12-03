@@ -13,8 +13,8 @@ const col = columnHelper<Contact>();
 const none = (text: string) => <span className="none">{text}</span>;
 const STATUS_ORDER: Record<Status, number> = { lead: 0, qualified: 1, customer: 2 };
 
-const columns: TableColumn<Contact>[] = [
-  col.accessor("name", {
+export const contactColumns = {
+  name: col.accessor("name", {
     header: "Name",
     cell: (info) => (
       <Link className="row-link" to={`/contacts/${info.row.original.id}`}>
@@ -22,7 +22,7 @@ const columns: TableColumn<Contact>[] = [
       </Link>
     ),
   }),
-  col.accessor((c) => c.organization_name ?? undefined, {
+  organization: col.accessor((c) => c.organization_name ?? undefined, {
     id: "organization",
     header: "Organization",
     sortUndefined: "last",
@@ -36,13 +36,13 @@ const columns: TableColumn<Contact>[] = [
       );
     },
   }),
-  col.accessor((c) => c.job_title ?? undefined, {
+  jobTitle: col.accessor((c) => c.job_title ?? undefined, {
     id: "job_title",
     header: "Job title",
     sortUndefined: "last",
     cell: (info) => info.getValue() ?? "",
   }),
-  col.accessor((c) => c.email ?? undefined, {
+  email: col.accessor((c) => c.email ?? undefined, {
     id: "email",
     header: "Email",
     sortUndefined: "last",
@@ -51,18 +51,27 @@ const columns: TableColumn<Contact>[] = [
       return email ? <a href={`mailto:${email}`}>{email}</a> : "";
     },
   }),
-  col.accessor((c) => c.phone ?? undefined, {
+  phone: col.accessor((c) => c.phone ?? undefined, {
     id: "phone",
     header: "Phone",
     sortUndefined: "last",
     cell: (info) => <span className="num phone">{info.getValue() ?? ""}</span>,
   }),
-  col.accessor("status", {
+  status: col.accessor("status", {
     header: "Status",
     sortFn: (a: { original: Contact }, b: { original: Contact }) =>
       STATUS_ORDER[a.original.status] - STATUS_ORDER[b.original.status],
     cell: (info) => <StatusBadge status={info.getValue()} />,
   }),
+};
+
+const columns: TableColumn<Contact>[] = [
+  contactColumns.name,
+  contactColumns.organization,
+  contactColumns.jobTitle,
+  contactColumns.email,
+  contactColumns.phone,
+  contactColumns.status,
 ];
 
 const TABS: { value: Status | "all"; label: string }[] = [
@@ -145,10 +154,12 @@ export function Contacts() {
         )}
       </PageState>
       <ContactForm open={adding} onOpenChange={setAdding} />
-      <ContactForm open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} contact={editing ?? undefined} />
-      {deleting && (
-        <ConfirmDelete kind="contact" id={deleting.id} open onOpenChange={(o) => !o && setDeleting(null)} />
-      )}
+      <ContactForm
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        contact={editing ?? undefined}
+      />
+      {deleting && <ConfirmDelete kind="contact" id={deleting.id} open onOpenChange={(o) => !o && setDeleting(null)} />}
     </main>
   );
 }

@@ -32,15 +32,18 @@ export function fakeApi(routes: Record<string, Handler>) {
   return calls;
 }
 
-/** Render inside the app's providers and a router. */
-export function renderWithApp(ui: ReactElement) {
+/**
+ * Render inside the app's providers and a router. A page that reads its address
+ * needs its route and the address to open, such as { path: "/deals/:id", at: "/deals/5" }.
+ */
+export function renderWithApp(ui: ReactElement, { path = "/", at = path }: { path?: string; at?: string } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const router = createMemoryRouter(
     [
-      { path: "/", element: ui },
+      { path, element: ui },
       { path: "*", element: <p>Another page</p> },
     ],
-    { initialEntries: ["/"] },
+    { initialEntries: [at] },
   );
   return render(
     <QueryClientProvider client={client}>

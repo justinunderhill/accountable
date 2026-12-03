@@ -12,12 +12,19 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Update `docs/STATUS.md` when you finish a piece of work
 
-## Testing
+## Checks
 
-Run `npm test` from the repo root before calling any work done. It runs every suite, even after one fails, and exits with an error if any failed:
+Run `npm run check` from the repo root before calling any work done. It runs every check, even after one fails, and exits with an error if any failed:
 
-- backend unit tests (pytest, `backend/tests/`), also `npm run test:backend`
-- frontend unit tests (Vitest, `frontend/src/**/*.test.ts(x)`), also `npm run test:frontend`
-- end-to-end tests (Playwright in installed Chrome, `e2e/`), also `npm run test:e2e`
+- formatting: Prettier for the frontend, end-to-end tests and scripts, and `ruff format` for the backend. `npm run format` fixes both
+- lint: ESLint and `ruff check`, with a maximum cyclomatic complexity of 15 per function
+- types: tsc and ty
+- secrets: gitleaks over the git history and the working folder. Only the git-ignored `.env` may hold secrets
+- `npm test`, which runs the three test suites:
+  - backend unit tests (pytest, `backend/tests/`), also `npm run test:backend`
+  - frontend unit tests (Vitest, `frontend/src/**/*.test.ts(x)`), also `npm run test:frontend`
+  - end-to-end tests (Playwright in installed Chrome, `e2e/`), also `npm run test:e2e`
 
-The tests use their own database and ports, so the app can stay running. Fix failures until `npm test` passes.
+Both unit test suites fail below 80% coverage. While you work, `npm run check:quick` runs the same checks without the end-to-end tests.
+
+The tests use their own database and ports, so the app can stay running. Fix what the checks find until `npm run check` passes. Never weaken, disable or ignore a rule to get there: if a rule doesn't suit the project, ask first.

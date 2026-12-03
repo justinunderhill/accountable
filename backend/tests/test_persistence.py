@@ -48,9 +48,8 @@ def test_a_failed_first_seed_is_tried_again_on_the_next_start(tmp_path, monkeypa
         raise RuntimeError("disk full")
 
     monkeypatch.setattr(main, "seed", broken_seed)
-    with pytest.raises(RuntimeError):
-        with TestClient(create_app(path), base_url=LOCAL):
-            pass
+    with pytest.raises(RuntimeError), TestClient(create_app(path), base_url=LOCAL):
+        pass
     assert not path.exists(), "the half-made file is removed"
 
     monkeypatch.undo()

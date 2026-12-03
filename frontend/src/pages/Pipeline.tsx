@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../api/client";
 import { moveDeal, usePipeline, useToday } from "../api/queries";
-import type { Deal, Stage } from "../api/types";
+import type { Deal, Pipeline as PipelineData, Stage } from "../api/types";
 import { DealForm } from "../components/forms/DealForm";
 import { PageState } from "../components/ui/PageState";
 import { useToast } from "../components/ui/Toast";
@@ -37,11 +37,7 @@ export function Pipeline() {
   return (
     <main className="main main-board">
       <PageState query={pipeline}>
-        {(data) =>
-          today ? (
-            <BoardView initial={toColumns(data)} serverColumns={data} today={today} onAdd={setAdding} />
-          ) : null
-        }
+        {(data) => (today ? <BoardView pipeline={data} today={today} onAdd={setAdding} /> : null)}
       </PageState>
       <DealForm
         open={adding !== null}
@@ -53,47 +49,48 @@ export function Pipeline() {
 }
 
 interface BoardViewProps {
-  initial: Columns;
-  serverColumns: unknown;
+  pipeline: PipelineData;
   today: string;
   onAdd: (stage: Stage) => void;
 }
 
-function BoardView({ initial, serverColumns, today, onAdd }: BoardViewProps) {
+function BoardView({ pipeline, today, onAdd }: BoardViewProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [shown, setShown] = useState<Columns>(initial);
+  const [shown, setShown] = useState<Columns>(() => toColumns(pipeline));
   // While dragging, the board follows the pointer; the server hears about it on drop.
   const [dragColumns, setDragColumns] = useState<Columns | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
   const dragActive = useRef(false);
   const lastDrop = useRef(0);
 
-  const boardRef = useRef<Board | null>(null);
-  if (boardRef.current === null) {
-    boardRef.current = new Board(
-      initial,
-      today,
-      (move) => moveDeal(move.id, move.stage, move.index),
-      setShown,
-      (error) =>
-        toast.error(
-          error instanceof ApiError
-            ? `That move didn't save: ${error.message}`
-            : "That move didn't save, so the card went back. Please try again.",
-        ),
-      () => queryClient.invalidateQueries(),
-    );
-  }
-  const board = boardRef.current;
+  const [board] = useState(
+    () =>
+      new Board(
+        shown,
+        today,
+        (move) => moveDeal(move.id, move.stage, move.index),
+        setShown,
+        (error) =>
+          toast.error(
+            error instanceof ApiError
+              ? `That move didn't save: ${error.message}`
+              : "That move didn't save, so the card went back. Please try again.",
+          ),
+        () => queryClient.invalidateQueries(),
+      ),
+  );
 
-  // Take the server's latest state whenever it arrives, unless a drag or a move is under way.
+  // Take the server's latest state whenever it arrives, or once the drag under way has ended.
+  // Each state is taken once: after a move, the last one is out of date until the refetch answers.
+  const dragging = dragColumns !== null;
+  const taken = useRef({ pipeline, today });
   useEffect(() => {
-    if (!dragColumns) board.reset(initial, today);
-    // `serverColumns` changes identity only when fresh data arrives.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverColumns, today]);
+    if (dragging || (taken.current.pipeline === pipeline && taken.current.today === today)) return;
+    taken.current = { pipeline, today };
+    board.reset(toColumns(pipeline), today);
+  }, [board, dragging, pipeline, today]);
 
   const columns = dragColumns ?? shown;
   const totals = boardTotals(columns);
@@ -106,14 +103,6 @@ function BoardView({ initial, serverColumns, today, onAdd }: BoardViewProps) {
       // Space picks a card up and puts it down; Enter opens the deal.
       keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] },
     }),
-  );
-
-  const containerOf = useCallback(
-    (cols: Columns, id: string | number): Stage | null => {
-      if (typeof id === "string" && id.startsWith("column:")) return id.slice(7) as Stage;
-      return locate(cols, Number(id))?.stage ?? null;
-    },
-    [],
   );
 
   const onDragStart = ({ active }: DragStartEvent) => {
@@ -180,17 +169,15 @@ function BoardView({ initial, serverColumns, today, onAdd }: BoardViewProps) {
 
   const announcements = useMemo<Announcements>(
     () => ({
-      onDragStart: ({ active }) => `Picked up ${dealName(board.shown, active.id)}.`,
+      onDragStart: ({ active }) => `Picked up ${dealName(columns, active.id)}.`,
       onDragOver: ({ active, over }) =>
-        over ? `${dealName(board.shown, active.id)} is over ${describeTarget(dragColumnsRef.current ?? board.shown, over.id)}.` : "",
+        over ? `${dealName(columns, active.id)} is over ${describeTarget(columns, over.id)}.` : "",
       onDragEnd: ({ active, over }) =>
-        over ? `Dropped ${dealName(board.shown, active.id)}.` : `${dealName(board.shown, active.id)} was put back.`,
-      onDragCancel: ({ active }) => `Moving ${dealName(board.shown, active.id)} was cancelled.`,
+        over ? `Dropped ${dealName(columns, active.id)}.` : `${dealName(columns, active.id)} was put back.`,
+      onDragCancel: ({ active }) => `Moving ${dealName(columns, active.id)} was cancelled.`,
     }),
-    [board],
+    [columns],
   );
-  const dragColumnsRef = useRef<Columns | null>(null);
-  dragColumnsRef.current = dragColumns;
 
   return (
     <>
@@ -228,39 +215,38 @@ function BoardView({ initial, serverColumns, today, onAdd }: BoardViewProps) {
         </button>
       </div>
       <p className="sr-only" id="board-keys">
-        Press Space to pick up a card, the arrow keys to move it, Space to drop it and Escape to cancel. Press Enter
-        to open the deal.
+        Press Space to pick up a card, the arrow keys to move it, Space to drop it and Escape to cancel. Press Enter to
+        open the deal.
       </p>
       <DragActive.Provider value={dragActive}>
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={onDragStart}
-        onDragOver={onDragOver}
-        onDragEnd={onDragEnd}
-        onDragCancel={() => {
-          dragActive.current = false;
-          setActiveId(null);
-          setDragColumns(null);
-        }}
-        accessibility={{ announcements, screenReaderInstructions: { draggable: "" } }}
-      >
-        <div className="board">
-          {STAGE_KEYS.map((stage) => (
-            <Column
-              key={stage}
-              stage={stage}
-              deals={columns[stage]}
-              onAdd={onAdd}
-              onOpen={onOpen}
-            />
-          ))}
-        </div>
-        <DragOverlay dropAnimation={null}>{activeDeal ? <DragPreview deal={activeDeal} /> : null}</DragOverlay>
-      </DndContext>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={onDragStart}
+          onDragOver={onDragOver}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => {
+            dragActive.current = false;
+            setActiveId(null);
+            setDragColumns(null);
+          }}
+          accessibility={{ announcements, screenReaderInstructions: { draggable: "" } }}
+        >
+          <div className="board">
+            {STAGE_KEYS.map((stage) => (
+              <Column key={stage} stage={stage} deals={columns[stage]} onAdd={onAdd} onOpen={onOpen} />
+            ))}
+          </div>
+          <DragOverlay dropAnimation={null}>{activeDeal ? <DragPreview deal={activeDeal} /> : null}</DragOverlay>
+        </DndContext>
       </DragActive.Provider>
     </>
   );
+}
+
+function containerOf(columns: Columns, id: string | number): Stage | null {
+  if (typeof id === "string" && id.startsWith("column:")) return id.slice(7) as Stage;
+  return locate(columns, Number(id))?.stage ?? null;
 }
 
 function findDeal(columns: Columns, id: number): Deal | null {
@@ -277,4 +263,3 @@ function describeTarget(columns: Columns, id: string | number): string {
   const at = locate(columns, Number(id));
   return at ? `position ${at.index + 1} in ${stageName(at.stage)}` : "the board";
 }
-

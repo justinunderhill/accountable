@@ -69,7 +69,13 @@ function ContactView({ contact }: { contact: ContactDetail }) {
         <dl className="record-meta">
           <div>
             <dt>Email</dt>
-            <dd>{contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : <span className="none">None</span>}</dd>
+            <dd>
+              {contact.email ? (
+                <a href={`mailto:${contact.email}`}>{contact.email}</a>
+              ) : (
+                <span className="none">None</span>
+              )}
+            </dd>
           </div>
           <div>
             <dt>Phone</dt>

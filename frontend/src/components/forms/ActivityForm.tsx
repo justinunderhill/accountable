@@ -9,7 +9,8 @@ import { nowForInput } from "../../lib/dates";
 import { Dialog } from "../ui/Dialog";
 import { Toggle } from "../ui/Toggle";
 import { useToast } from "../ui/Toast";
-import { Field, applyServerErrors, describe } from "./Field";
+import { Field, InputField, applyServerErrors, describe } from "./Field";
+import { FormActions } from "./FormActions";
 
 export const ACTIVITY_TYPES: { value: ActivityType; label: string; icon: typeof FileText }[] = [
   { value: "note", label: "Note", icon: FileText },
@@ -20,13 +21,16 @@ export const ACTIVITY_TYPES: { value: ActivityType; label: string; icon: typeof 
 const schema = z.object({
   type: z.enum(["note", "call", "email"]),
   description: z.string().trim().min(1, "Enter a description."),
-  occurred_at: z.string().refine((v) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v), "Enter the date and time it happened."),
+  occurred_at: z
+    .string()
+    .refine((v) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v), "Enter the date and time it happened."),
   follow_up_date: z.string(),
   done: z.boolean(),
 });
 type Values = z.input<typeof schema>;
 type Output = z.output<typeof schema>;
-const FIELDS = ["type", "description", "occurred_at", "follow_up_date", "done"];
+// The fields that can show a message beside them.
+const FIELDS = ["description", "occurred_at", "follow_up_date"];
 
 interface Props {
   open: boolean;
@@ -41,11 +45,25 @@ export function ActivityForm(props: Props) {
   return props.open ? <ActivityFormBody {...props} /> : null;
 }
 
+function newActivity(): Values {
+  return { type: "note", description: "", occurred_at: nowForInput(), follow_up_date: "", done: false };
+}
+
+function valuesOf(activity: Activity | TimelineEntry): Values {
+  const occurredAt = "occurred_at" in activity ? activity.occurred_at : activity.at;
+  return {
+    type: activity.type ?? "note",
+    description: activity.description ?? "",
+    occurred_at: occurredAt.slice(0, "YYYY-MM-DDTHH:mm".length),
+    follow_up_date: activity.follow_up_date ?? "",
+    done: activity.done ?? false,
+  };
+}
+
 function ActivityFormBody({ open, onOpenChange, activity, target }: Props) {
   const save = useSaveActivity();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
-  const occurred = activity ? ("occurred_at" in activity ? activity.occurred_at : activity.at) : null;
   const {
     register,
     control,
@@ -54,13 +72,7 @@ function ActivityFormBody({ open, onOpenChange, activity, target }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, Output>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: activity?.type ?? "note",
-      description: activity?.description ?? "",
-      occurred_at: occurred ? occurred.slice(0, 16) : nowForInput(),
-      follow_up_date: activity?.follow_up_date ?? "",
-      done: activity?.done ?? false,
-    },
+    defaultValues: activity ? valuesOf(activity) : newActivity(),
   });
   const followUp = useWatch({ control, name: "follow_up_date" });
 
@@ -116,18 +128,21 @@ function ActivityFormBody({ open, onOpenChange, activity, target }: Props) {
           />
         </Field>
         <div className="form-two">
-          <Field id="activity-when" label="When it happened" error={errors.occurred_at?.message}>
-            <input
-              id="activity-when"
-              className="input"
-              type="datetime-local"
-              {...register("occurred_at")}
-              {...describe("activity-when", errors.occurred_at?.message)}
-            />
-          </Field>
-          <Field id="activity-follow-up" label="Follow-up date" error={errors.follow_up_date?.message} optional>
-            <input id="activity-follow-up" className="input" type="date" {...register("follow_up_date")} />
-          </Field>
+          <InputField
+            id="activity-when"
+            label="When it happened"
+            type="datetime-local"
+            error={errors.occurred_at}
+            {...register("occurred_at")}
+          />
+          <InputField
+            id="activity-follow-up"
+            label="Follow-up date"
+            type="date"
+            error={errors.follow_up_date}
+            optional
+            {...register("follow_up_date")}
+          />
         </div>
         {activity && followUp && (
           <label className="check">
@@ -135,19 +150,12 @@ function ActivityFormBody({ open, onOpenChange, activity, target }: Props) {
             Done
           </label>
         )}
-        {formError && (
-          <p className="form-error" role="alert">
-            {formError}
-          </p>
-        )}
-        <div className="dlg-actions">
-          <button type="button" className="btn" onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {activity ? "Save changes" : "Log activity"}
-          </button>
-        </div>
+        <FormActions
+          error={formError}
+          saveLabel={activity ? "Save changes" : "Log activity"}
+          saving={isSubmitting}
+          onCancel={() => onOpenChange(false)}
+        />
       </form>
     </Dialog>
   );

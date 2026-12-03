@@ -33,8 +33,14 @@ def data(client, make):
     c2 = make.contact(organization_id=org["id"])
 
     def deal(name, stage, dollars, **fields):
-        return make.deal(name=name, contact_id=c2["id"], organization_id=org["id"], stage=stage,
-                         value_cents=dollars * DOLLAR, **fields)
+        return make.deal(
+            name=name,
+            contact_id=c2["id"],
+            organization_id=org["id"],
+            stage=stage,
+            value_cents=dollars * DOLLAR,
+            **fields,
+        )
 
     d = {
         "D1": deal("D1", "new", 10_000, close_date="2026-12-10"),
@@ -94,8 +100,18 @@ def test_figures(dash):
 def test_twelve_months_including_months_with_nothing_won(dash):
     months = dash["months"]
     assert [m["month"] for m in months] == [
-        "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05",
-        "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
     ]
     by_month = {m["month"]: (m["revenue_cents"], m["deals"]) for m in months}
     assert by_month["2026-03"] == (12_000 * DOLLAR, 1)

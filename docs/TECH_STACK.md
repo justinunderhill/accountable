@@ -12,7 +12,10 @@ For now it runs locally. Later, Supabase will provide sign-in and the database, 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
 - `npm run dev` starts the backend and the frontend together
-- `npm test` runs all the tests and fails if any test fails
+- `npm run check` runs every check: formatting, lint, types, secrets and all the tests
+- `npm run check:quick` runs the same checks without the end-to-end tests
+- `npm run format` fixes the formatting
+- `npm test` runs all the tests and fails if any test fails, or if unit tests cover less than 80% of the code
 - `npm run seed` resets the database to the sample data
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
@@ -24,3 +27,11 @@ Testing will cover:
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
 
 The tests use a database of their own, so running them never changes your data.
+
+The checks use:
+
+1. Prettier and ESLint for the frontend, with the recommended TypeScript, React Hooks and accessibility rules, and tsc for types
+2. ruff and ty for the backend
+3. gitleaks for secrets. It's installed separately, not by npm or uv
+
+typescript-eslint doesn't support TypeScript 7 yet, so the repo root has TypeScript 6 for ESLint to use. `frontend/` has TypeScript 7, which checks the types. When typescript-eslint supports 7, remove `typescript` from the root `package.json`. The `overrides` entry there lets `eslint-plugin-jsx-a11y` run with ESLint 10, which its latest release doesn't list yet.

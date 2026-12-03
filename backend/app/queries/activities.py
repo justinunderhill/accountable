@@ -20,14 +20,17 @@ def create(conn: sa.Connection, data: dict) -> dict:
         raise field_errors({"contact_id": "Link the activity to a contact or a deal."})
     if contact_id is not None and deal_id is not None:
         raise field_errors({"contact_id": "Link the activity to a contact or a deal, not both."})
-    if contact_id is not None and conn.execute(sa.select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None:
+    if (
+        contact_id is not None
+        and conn.execute(sa.select(contacts.c.id).where(contacts.c.id == contact_id)).first() is None
+    ):
         raise field_errors({"contact_id": "That contact no longer exists."})
     if deal_id is not None and conn.execute(sa.select(deals.c.id).where(deals.c.id == deal_id)).first() is None:
         raise field_errors({"deal_id": "That deal no longer exists."})
     stamp = clock.stamp()
     activity_id = conn.execute(
-        sa.insert(activities).values(**data, created_at=stamp, updated_at=stamp)
-    ).inserted_primary_key[0]
+        sa.insert(activities).values(**data, created_at=stamp, updated_at=stamp).returning(activities.c.id)
+    ).scalar_one()
     return get(conn, activity_id)
 
 

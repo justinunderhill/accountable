@@ -460,6 +460,7 @@ Accountable comes with realistic sample data, so every screen looks alive the fi
   - Stops both on Ctrl+C.
 - **`npm run seed`** resets the data to the sample data.
 - **`npm test`** runs every test suite.
+- **`npm run check`** runs every check on the code, including `npm test`. `npm run check:quick` skips the end-to-end tests, and `npm run format` fixes the formatting.
 - **The database file** is `data/accountable.db`, which git ignores. `ACCOUNTABLE_DB_PATH` can point it elsewhere.
 
 ## Testing

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Deal, Stage } from "../../api/types";
-import { Board, boardTotals, columnTotals, moveCard, type Columns } from "./boardState";
+import { Board, boardTotals, columnTotals, moveCard, toColumns, type Columns } from "./boardState";
 import { visibleCards } from "./Column";
 
 const TODAY = "2026-11-21";
@@ -42,7 +42,28 @@ function board(): Columns {
 
 const ids = (columns: Columns, stage: Stage) => columns[stage].map((d) => d.id);
 
+describe("toColumns", () => {
+  it("keeps every stage, even one the server sent no column for", () => {
+    const cards = [deal(1, "new", 1000)];
+    const columns = toColumns({
+      columns: [{ stage: "new", ...columnTotals(cards), deals: cards }],
+      totals: boardTotals(board()),
+    });
+    expect(ids(columns, "new")).toEqual([1]);
+    expect(columns.lost).toEqual([]);
+  });
+});
+
 describe("moveCard", () => {
+  it("puts a card at the end when the index is past it", () => {
+    expect(ids(moveCard(board(), { id: 4, stage: "new", index: 99 }, TODAY), "new")).toEqual([1, 2, 3, 4]);
+  });
+
+  it("leaves the board alone when the card isn't on it", () => {
+    const columns = board();
+    expect(moveCard(columns, { id: 999, stage: "new", index: 0 }, TODAY)).toBe(columns);
+  });
+
   it("reorders within a column", () => {
     const moved = moveCard(board(), { id: 1, stage: "new", index: 2 }, TODAY);
     expect(ids(moved, "new")).toEqual([2, 3, 1]);
@@ -170,6 +191,14 @@ describe("Board", () => {
     await b.settled();
     expect(ids(b.shown, "qualified")).toEqual([1, 4]);
     expect(ids(b.shown, "new")).toEqual([2, 3]);
+  });
+
+  it("takes the server's state, and its date, when nothing is on its way", () => {
+    const b = new Board(board(), TODAY, () => new Promise(() => {}));
+    b.reset({ ...board(), new: [deal(8, "new", 500)] }, "2026-11-22");
+    expect(ids(b.shown, "new")).toEqual([8]);
+    b.move({ id: 8, stage: "won", index: 0 });
+    expect(b.shown.won[0].close_date).toBe("2026-11-22");
   });
 
   it("ignores the server's state while moves are on their way", () => {

@@ -1,4 +1,14 @@
-import { Area, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  LabelList,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import type { Dashboard } from "../../api/types";
 import { formatCount, formatMoney, formatMoneyShort, formatMonth } from "../../lib/format";
 import { AXIS, ChartTooltip, GRID } from "./ChartTooltip";
@@ -40,7 +50,14 @@ export function RevenueLine({ months }: { months: Dashboard["months"] }) {
               );
             }}
           />
-          <Area type="linear" dataKey="revenue_cents" stroke="none" fill={SEA_GREEN} fillOpacity={0.1} isAnimationActive={false} />
+          <Area
+            type="linear"
+            dataKey="revenue_cents"
+            stroke="none"
+            fill={SEA_GREEN}
+            fillOpacity={0.1}
+            isAnimationActive={false}
+          />
           <Line
             type="linear"
             dataKey="revenue_cents"

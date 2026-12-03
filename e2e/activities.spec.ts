@@ -3,7 +3,12 @@ import type { Page } from "@playwright/test";
 
 async function logActivity(
   page: Page,
-  { type, description, when, followUp }: { type: "Note" | "Call" | "Email"; description: string; when: string; followUp?: string },
+  {
+    type,
+    description,
+    when,
+    followUp,
+  }: { type: "Note" | "Call" | "Email"; description: string; when: string; followUp?: string },
 ) {
   await page.getByRole("button", { name: "Log activity" }).click();
   const form = page.getByRole("dialog", { name: "Log activity" });
@@ -31,7 +36,12 @@ test("activities logged on a contact appear in the timeline, newest first", asyn
   await expect(page.getByText("Nothing logged yet.")).toBeVisible();
 
   await logActivity(page, { type: "Note", description: "Prefers email", when: "2026-01-10T09:00" });
-  await logActivity(page, { type: "Email", description: "Sent the case study", when: "2026-01-12T14:00", followUp: "2030-02-01" });
+  await logActivity(page, {
+    type: "Email",
+    description: "Sent the case study",
+    when: "2026-01-12T14:00",
+    followUp: "2030-02-01",
+  });
   await logActivity(page, { type: "Call", description: "Intro call", when: "2026-01-11T10:30" });
 
   await expect(timeline(page)).toHaveCount(3);
@@ -49,7 +59,12 @@ test("activities logged on a contact appear in the timeline, newest first", asyn
 test("activities on a deal, and its stage changes, appear in its timeline and its contact's", async ({ page, api }) => {
   const { contact, deal } = await newDeal(api);
   await page.goto(`/deals/${deal.id}`);
-  await logActivity(page, { type: "Call", description: "Discussed pricing", when: "2026-01-05T11:00", followUp: "2030-01-20" });
+  await logActivity(page, {
+    type: "Call",
+    description: "Discussed pricing",
+    when: "2026-01-05T11:00",
+    followUp: "2030-01-20",
+  });
 
   // Move the stage with the stage control
   await page.getByRole("group", { name: "Stage" }).getByRole("button", { name: "Qualified" }).click();
@@ -89,7 +104,12 @@ test("a follow-up shows on the dashboard as coming up or overdue until it's mark
 
   await page.goto(`/contacts/${contact.id}`);
   await logActivity(page, { type: "Call", description: soon, when: `${today}T09:00`, followUp: shiftDay(today, 3) });
-  await logActivity(page, { type: "Email", description: late, when: `${shiftDay(today, -5)}T09:00`, followUp: shiftDay(today, -2) });
+  await logActivity(page, {
+    type: "Email",
+    description: late,
+    when: `${shiftDay(today, -5)}T09:00`,
+    followUp: shiftDay(today, -2),
+  });
   await expect(timeline(page).filter({ hasText: late })).toContainText("Overdue:");
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" }).click();
@@ -110,7 +130,12 @@ test("a follow-up shows on the dashboard as coming up or overdue until it's mark
 
 test("an activity can be edited, marked done and deleted", async ({ page, api }) => {
   const contact = await api.contact();
-  await api.activity({ contact_id: contact.id, type: "call", description: "Call back about terms", follow_up_date: "2030-03-03" });
+  await api.activity({
+    contact_id: contact.id,
+    type: "call",
+    description: "Call back about terms",
+    follow_up_date: "2030-03-03",
+  });
   await page.goto(`/contacts/${contact.id}`);
 
   const item = timeline(page).first();

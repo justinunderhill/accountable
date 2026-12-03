@@ -5,9 +5,10 @@ does, card reordering and funnel counting all live here, so the API, the
 dashboard and the seed agree.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from typing import TypedDict
 
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 OPEN_STAGES = ("new", "qualified", "proposal", "negotiation")
@@ -78,9 +79,7 @@ def stage_change(
     return updates
 
 
-def reorder(
-    columns: dict[str, Sequence[int]], deal_id: int, to_stage: str, index: int
-) -> dict[str, list[int]]:
+def reorder(columns: Mapping[str, Sequence[int]], deal_id: int, to_stage: str, index: int) -> dict[str, list[int]]:
     """Take a card out of its column and insert it at `index` in `to_stage`.
 
     `index` counts within the target column after the card has been taken out,
@@ -102,6 +101,13 @@ class FunnelDeal:
     history: list[tuple[str, str]] = field(default_factory=list)
 
 
+class FunnelRow(TypedDict):
+    stage: str
+    value_cents: int
+    count: int
+    percent_of_new: int
+
+
 def furthest_open_stage(deal: FunnelDeal) -> int:
     """The index in OPEN_STAGES of the furthest open stage the deal has reached."""
     reached = [deal.stage] + [s for change in deal.history for s in change]
@@ -109,14 +115,14 @@ def furthest_open_stage(deal: FunnelDeal) -> int:
     return max(indexes, default=0)
 
 
-def funnel(deals: Iterable[FunnelDeal]) -> list[dict]:
+def funnel(deals: Iterable[FunnelDeal]) -> list[FunnelRow]:
     """How much value reached each stage, from New down to Won.
 
     Open deals count toward every stage up to the furthest they have reached.
     Won deals count toward every stage. Lost deals count up to the furthest
     open stage they reached.
     """
-    rows = {stage: {"stage": stage, "value_cents": 0, "count": 0} for stage in FUNNEL_STAGES}
+    rows = {stage: FunnelRow(stage=stage, value_cents=0, count=0, percent_of_new=0) for stage in FUNNEL_STAGES}
     for deal in deals:
         if deal.stage == "won":
             reached = FUNNEL_STAGES

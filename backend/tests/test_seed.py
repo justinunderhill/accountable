@@ -1,5 +1,6 @@
 from collections import Counter
 from datetime import date, datetime
+from itertools import pairwise
 
 import pytest
 import sqlalchemy as sa
@@ -88,7 +89,7 @@ def test_every_deal_has_a_stage_history_that_fits_its_stage(rows):
         assert steps, f"{deal['name']} has no stage history"
         assert steps[0]["from_stage"] == "new"
         assert steps[-1]["to_stage"] == deal["stage"]
-        for earlier, later in zip(steps, steps[1:]):
+        for earlier, later in pairwise(steps):
             assert earlier["to_stage"] == later["from_stage"]
 
 

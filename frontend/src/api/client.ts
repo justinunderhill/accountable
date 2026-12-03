@@ -17,6 +17,15 @@ export class ApiError extends Error {
 
 const FALLBACK = "Something went wrong. Please try again.";
 
+/** The parsed body, or undefined if it isn't JSON, such as a proxy's error page. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
@@ -29,13 +38,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(0, "Accountable's server isn't answering. Check that it's still running.");
   }
   if (response.status === 204) return undefined as T;
-  const text = await response.text();
-  let data: unknown = undefined;
-  try {
-    data = text ? JSON.parse(text) : undefined;
-  } catch {
-    data = undefined;
-  }
+  const data = parseJson(await response.text());
   if (!response.ok) {
     const payload = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
     const detail = typeof payload.detail === "string" ? payload.detail : FALLBACK;

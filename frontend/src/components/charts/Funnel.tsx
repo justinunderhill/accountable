@@ -5,7 +5,17 @@ import { stageInfo } from "../../lib/stages";
 import { ChartTooltip } from "./ChartTooltip";
 
 /** The stage name, with its number of deals underneath. */
-function StageTick({ x, y, payload, counts }: { x?: number; y?: number; payload?: { value: string }; counts: Map<string, number> }) {
+function StageTick({
+  x,
+  y,
+  payload,
+  counts,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value: string };
+  counts: Map<string, number>;
+}) {
   const name = payload?.value ?? "";
   return (
     <text x={x} y={y} textAnchor="end" fill="#073B4C" fontFamily="Instrument Sans, sans-serif">
@@ -33,7 +43,12 @@ export function Funnel({ rows }: { rows: Dashboard["funnel"] }) {
   }));
   const counts = new Map(data.map((r) => [r.name, r.count]));
   return (
-    <div className="chart" data-testid="funnel-chart" role="img" aria-label="Sales funnel: value that reached each stage">
+    <div
+      className="chart"
+      data-testid="funnel-chart"
+      role="img"
+      aria-label="Sales funnel: value that reached each stage"
+    >
       <ResponsiveContainer width="100%" height={rows.length * 44 + 8}>
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 104, bottom: 4, left: 0 }} barCategoryGap={8}>
           <XAxis type="number" hide domain={[0, "dataMax"]} />

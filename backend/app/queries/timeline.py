@@ -6,16 +6,13 @@ from ..db import activities, contacts, deals, organizations, stage_changes
 
 
 def _activity_query():
-    return (
-        sa.select(
-            activities,
-            contacts.c.name.label("contact_name"),
-            deals.c.name.label("deal_name"),
-        )
-        .select_from(
-            activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
-                deals, activities.c.deal_id == deals.c.id
-            )
+    return sa.select(
+        activities,
+        contacts.c.name.label("contact_name"),
+        deals.c.name.label("deal_name"),
+    ).select_from(
+        activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
+            deals, activities.c.deal_id == deals.c.id
         )
     )
 
@@ -61,8 +58,7 @@ def _newest_first(entries: list[dict]) -> list[dict]:
 
 def for_deal(conn: sa.Connection, deal_id: int) -> list[dict]:
     entries = [
-        _activity_entry(r)
-        for r in conn.execute(_activity_query().where(activities.c.deal_id == deal_id)).mappings()
+        _activity_entry(r) for r in conn.execute(_activity_query().where(activities.c.deal_id == deal_id)).mappings()
     ]
     entries += [
         _stage_entry(r)
@@ -76,9 +72,7 @@ def for_contact(conn: sa.Connection, contact_id: int) -> list[dict]:
     deals where they are the main contact, each labelled with its deal."""
     deal_ids = sa.select(deals.c.id).where(deals.c.contact_id == contact_id).scalar_subquery()
     activity_rows = conn.execute(
-        _activity_query().where(
-            sa.or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(deal_ids))
-        )
+        _activity_query().where(sa.or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(deal_ids)))
     ).mappings()
     entries = [_activity_entry(r) for r in activity_rows]
     entries += [

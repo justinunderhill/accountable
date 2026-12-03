@@ -41,7 +41,8 @@ def get_row(conn: sa.Connection, deal_id: int) -> dict:
 def _check_links(conn: sa.Connection, data: dict) -> None:
     errors = {}
     if "contact_id" in data:
-        if conn.execute(sa.select(contacts.c.id).where(contacts.c.id == data["contact_id"])).first() is None:
+        exists = conn.execute(sa.select(contacts.c.id).where(contacts.c.id == data["contact_id"])).first()
+        if exists is None:
             errors["contact_id"] = "Pick a main contact."
     if data.get("organization_id") is not None:
         exists = conn.execute(
@@ -82,7 +83,8 @@ def create(conn: sa.Connection, data: dict) -> dict:
     # A new deal goes to the top of its column.
     conn.execute(sa.update(deals).where(deals.c.stage == stage).values(position=deals.c.position + 1))
     deal_id = conn.execute(
-        sa.insert(deals).values(
+        sa.insert(deals)
+        .values(
             name=data["name"],
             contact_id=data["contact_id"],
             organization_id=data.get("organization_id"),
@@ -94,7 +96,8 @@ def create(conn: sa.Connection, data: dict) -> dict:
             created_at=stamp,
             updated_at=stamp,
         )
-    ).inserted_primary_key[0]
+        .returning(deals.c.id)
+    ).scalar_one()
     return get_row(conn, deal_id)
 
 
@@ -106,9 +109,7 @@ def _move(conn: sa.Connection, deal: dict, to_stage: str, index: int, given: dic
     if to_stage != old_stage:
         columns[to_stage] = column_ids(conn, to_stage)
     new_columns = rules.reorder(columns, deal["id"], to_stage, index)
-    updates = rules.stage_change(
-        old_stage, to_stage, clock.today(), given.get("probability"), given.get("close_date")
-    )
+    updates = rules.stage_change(old_stage, to_stage, clock.today(), given.get("probability"), given.get("close_date"))
     if updates:
         conn.execute(sa.update(deals).where(deals.c.id == deal["id"]).values(**updates, updated_at=stamp))
         _record_stage_change(conn, deal["id"], old_stage, to_stage, stamp)
@@ -150,9 +151,7 @@ def impact(conn: sa.Connection, deal_id: int) -> dict:
     return {
         "name": deal["name"],
         "activity_count": conn.scalar(count.select_from(activities).where(activities.c.deal_id == deal_id)),
-        "stage_change_count": conn.scalar(
-            count.select_from(stage_changes).where(stage_changes.c.deal_id == deal_id)
-        ),
+        "stage_change_count": conn.scalar(count.select_from(stage_changes).where(stage_changes.c.deal_id == deal_id)),
     }
 
 
@@ -179,13 +178,12 @@ def pipeline(conn: sa.Connection) -> dict:
                 "deals": cards,
             }
         )
-    open_columns = [c for c in columns if rules.is_open(c["stage"])]
+    open_deals = [d for d in all_rows if rules.is_open(d["stage"])]
     return {
         "columns": columns,
         "totals": {
-            "open_cents": sum(c["total_cents"] for c in open_columns),
-            "expected_cents": sum(c["expected_cents"] for c in open_columns),
-            "open_count": sum(c["count"] for c in open_columns),
+            "open_cents": sum(d["value_cents"] for d in open_deals),
+            "expected_cents": sum(d["expected_cents"] for d in open_deals),
+            "open_count": len(open_deals),
         },
     }
-

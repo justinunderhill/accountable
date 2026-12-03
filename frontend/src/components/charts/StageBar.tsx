@@ -28,7 +28,12 @@ export function StageBar({ rows, compact }: StageBarProps) {
         style={{ height }}
       >
         <ResponsiveContainer width="100%" height={height}>
-          <BarChart data={[datum]} layout="vertical" margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap={0}>
+          <BarChart
+            data={[datum]}
+            layout="vertical"
+            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            barCategoryGap={0}
+          >
             <XAxis type="number" hide domain={[0, Math.max(total, 1)]} />
             <YAxis type="category" hide />
             {!compact && (

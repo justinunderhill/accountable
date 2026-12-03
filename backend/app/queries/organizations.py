@@ -50,8 +50,8 @@ def get_row(conn: sa.Connection, org_id: int) -> dict:
 def create(conn: sa.Connection, data: dict) -> dict:
     stamp = clock.stamp()
     org_id = conn.execute(
-        sa.insert(organizations).values(**data, created_at=stamp, updated_at=stamp)
-    ).inserted_primary_key[0]
+        sa.insert(organizations).values(**data, created_at=stamp, updated_at=stamp).returning(organizations.c.id)
+    ).scalar_one()
     return get_row(conn, org_id)
 
 

@@ -4,13 +4,16 @@ The MVP from `docs/changes/mvp/plan.md` is built: all nine phases are done, and 
 
 ## How to run it
 
-You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
+You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks#installing).
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Installs anything missing, starts the API (port 8000) and the web app (port 5173), and prints the address: http://localhost:5173. Ctrl+C stops both. |
 | `npm run seed` | Resets the data to the sample data. Works while the app is running; refresh the browser afterwards. |
-| `npm test` | Runs the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright in Chrome). Every suite runs even if an earlier one fails, then a summary shows, and it exits with an error if any failed. |
+| `npm test` | Runs the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright in Chrome). Every suite runs even if an earlier one fails, then a summary shows, and it exits with an error if any failed or a unit test suite covers less than 80% of the code. |
+| `npm run check` | Runs every check: formatting, lint, types, secrets and `npm test`. |
+| `npm run check:quick` | The same checks without the end-to-end tests. |
+| `npm run format` | Fixes the formatting. |
 
 - The first `npm run dev` needs the internet once, for `npm install` and for uv to fetch Python 3.12 and the backend packages. After that the app runs offline.
 - The data lives in `data/accountable.db`, which git ignores. Set `ACCOUNTABLE_DB_PATH` to keep it somewhere else. The app creates and seeds the file if it's missing.
@@ -31,6 +34,7 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
 - **Phase 9, finish and check.** See below.
 - **Docs reorganized for future changes.** `docs/spec.md` now describes the whole product, checked against the code. Each change gets a folder in `docs/changes/`, and the MVP's intent and plan are in `docs/changes/mvp/`.
 - **Coding standards.** `docs/STANDARDS.md` is linked from `AGENTS.md`, and reviews check changes against it.
+- **`npm run check`.** Formatting, lint, types, secrets and every test in one command, with a maximum complexity of 15 and at least 80% unit test coverage on each side. `npm run check:quick` skips the end-to-end tests. The code has no lint or type suppressions.
 
 ## Checks in Phase 9
 
@@ -55,6 +59,15 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
 - Each funnel bar shows its number of deals under the stage name.
 - The board refetches after each move settles, as the plan says, not only once a run of moves has finished.
 - The not-found and load-error states use the `EmptyState` component. The plan listed `Button` and `Select` components. Instead, buttons are CSS classes (`btn`, `btn-primary`) and the select is `SearchSelect.tsx`.
+
+## Fixes from adding the checks
+
+- The contacts table on an organization's page sorts statuses in their own order, as the spec says. It sorted them by alphabet.
+- `/deals?stage=lost` with no lost deals says so. It said there were no deals at all.
+- The pipeline board takes fresh data that arrived during a drag once the drag ends. It ignored that data until the next change.
+- Forms show the server's message for every field. A few fields, such as a contact's phone, lost it.
+- Screen readers get the link between each search select and its list, and between more fields and their error messages.
+- The keyboard test for the board waits for each key to take effect. It pressed keys faster than the board could follow, so it failed at random.
 
 ## Still to do
 

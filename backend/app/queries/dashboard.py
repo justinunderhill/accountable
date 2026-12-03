@@ -1,12 +1,25 @@
 """Every dashboard figure, from the same rules as the rest of the app."""
 
 from datetime import date, timedelta
+from typing import TypedDict
 
 import sqlalchemy as sa
 
 from .. import clock, rules
 from ..db import activities, contacts, deals, stage_changes
 from . import timeline
+
+
+class StageTotal(TypedDict):
+    stage: str
+    value_cents: int
+    count: int
+
+
+class MonthTotal(TypedDict):
+    month: str
+    revenue_cents: int
+    deals: int
 
 
 def _month_starts(today: date, count: int = 12) -> list[date]:
@@ -19,7 +32,20 @@ def _month_starts(today: date, count: int = 12) -> list[date]:
     return starts[::-1]
 
 
-def _follow_ups(conn: sa.Connection, today: date) -> dict:
+def _follow_up(row: sa.RowMapping) -> dict:
+    return {
+        "id": row["id"],
+        "type": row["type"],
+        "description": row["description"],
+        "occurred_at": row["occurred_at"],
+        "follow_up_date": row["follow_up_date"],
+        "contact": {"id": row["contact_id"], "name": row["contact_name"]} if row["contact_id"] else None,
+        "deal": {"id": row["deal_id"], "name": row["deal_name"]} if row["deal_id"] else None,
+    }
+
+
+def _follow_ups(conn: sa.Connection, today: date) -> dict[str, list[dict]]:
+    """Follow-ups still to do, as `overdue` and `coming_up`."""
     limit = (today + timedelta(days=rules.COMING_UP_DAYS)).isoformat()
     query = (
         sa.select(
@@ -34,8 +60,9 @@ def _follow_ups(conn: sa.Connection, today: date) -> dict:
             deals.c.name.label("deal_name"),
         )
         .select_from(
-            activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id)
-            .outerjoin(deals, activities.c.deal_id == deals.c.id)
+            activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
+                deals, activities.c.deal_id == deals.c.id
+            )
         )
         .where(
             activities.c.follow_up_date.is_not(None),
@@ -44,21 +71,11 @@ def _follow_ups(conn: sa.Connection, today: date) -> dict:
         )
         .order_by(activities.c.follow_up_date, activities.c.id)
     )
-    groups: dict[str, list[dict]] = {"overdue": [], "coming_up": []}
-    for row in conn.execute(query).mappings():
-        state = rules.follow_up_state(row["follow_up_date"], False, today)
-        groups[state].append(
-            {
-                "id": row["id"],
-                "type": row["type"],
-                "description": row["description"],
-                "occurred_at": row["occurred_at"],
-                "follow_up_date": row["follow_up_date"],
-                "contact": {"id": row["contact_id"], "name": row["contact_name"]} if row["contact_id"] else None,
-                "deal": {"id": row["deal_id"], "name": row["deal_name"]} if row["deal_id"] else None,
-            }
-        )
-    return groups
+    rows = conn.execute(query).mappings().all()
+    return {
+        state: [_follow_up(r) for r in rows if rules.follow_up_state(r["follow_up_date"], False, today) == state]
+        for state in ("overdue", "coming_up")
+    }
 
 
 def dashboard(conn: sa.Connection) -> dict:
@@ -71,7 +88,7 @@ def dashboard(conn: sa.Connection) -> dict:
     )
 
     # Open pipeline
-    open_by_stage = {s: {"stage": s, "value_cents": 0, "count": 0} for s in rules.OPEN_STAGES}
+    open_by_stage = {s: StageTotal(stage=s, value_cents=0, count=0) for s in rules.OPEN_STAGES}
     expected = 0
     for d in deal_rows:
         if rules.is_open(d["stage"]):
@@ -82,7 +99,7 @@ def dashboard(conn: sa.Connection) -> dict:
 
     # Won over the last 12 calendar months, this one included
     starts = _month_starts(today)
-    months = {s.isoformat()[:7]: {"month": s.isoformat()[:7], "revenue_cents": 0, "deals": 0} for s in starts}
+    months = {s.isoformat()[:7]: MonthTotal(month=s.isoformat()[:7], revenue_cents=0, deals=0) for s in starts}
     for d in deal_rows:
         if d["stage"] == "won" and d["close_date"][:7] in months:
             months[d["close_date"][:7]]["revenue_cents"] += d["value_cents"]
@@ -94,9 +111,7 @@ def dashboard(conn: sa.Connection) -> dict:
     history: dict[int, list[tuple[str, str]]] = {}
     for row in conn.execute(sa.select(stage_changes.c.deal_id, stage_changes.c.from_stage, stage_changes.c.to_stage)):
         history.setdefault(row.deal_id, []).append((row.from_stage, row.to_stage))
-    funnel = rules.funnel(
-        rules.FunnelDeal(d["stage"], d["value_cents"], history.get(d["id"], [])) for d in deal_rows
-    )
+    funnel = rules.funnel(rules.FunnelDeal(d["stage"], d["value_cents"], history.get(d["id"], [])) for d in deal_rows)
 
     follow_ups = _follow_ups(conn, today)
     return {

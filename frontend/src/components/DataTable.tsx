@@ -14,8 +14,10 @@ import {
   sortFn_text,
   tableFeatures,
   useTable,
-  type ColumnDef,
+  type ColumnHelper,
+  type Header,
   type PaginationState,
+  type ReactTable,
   type RowData,
   type SortingState,
 } from "@tanstack/react-table";
@@ -35,8 +37,8 @@ export const features = tableFeatures({
   paginatedRowModel: createPaginatedRowModel(),
 });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type TableColumn<T extends RowData> = ColumnDef<typeof features, T, any>;
+/** A column of any value type, as TanStack's own helper types a list of mixed columns. */
+export type TableColumn<T extends RowData> = ReturnType<ColumnHelper<typeof features, T>["columns"]>[number];
 
 export function columnHelper<T extends RowData>() {
   return createColumnHelper<typeof features, T>();
@@ -75,6 +77,25 @@ interface DataTableProps<T extends { id: number }> {
 
 const EMPTY_SORT: SortingState = [];
 
+/** Searches the text each column shows, ignoring case, including its text for an empty value. */
+function shownTextFilter<T extends RowData>(columns: TableColumn<T>[]) {
+  const emptyText = new Map(
+    columns.map((c) => {
+      const def = c as { id?: string; accessorKey?: string; meta?: ColumnMeta };
+      return [def.id ?? def.accessorKey ?? "", def.meta?.emptyText ?? ""];
+    }),
+  );
+  return constructFilterFn({
+    filter: (value: unknown, search: string, _row: unknown, columnId: string) => {
+      const text =
+        value === null || value === undefined || value === "" ? (emptyText.get(columnId) ?? "") : String(value);
+      return text.toLowerCase().includes(search);
+    },
+    resolveFilterValue: (search: unknown) => String(search).toLowerCase(),
+    autoRemove: (search: unknown) => !search,
+  });
+}
+
 export function DataTable<T extends { id: number }>({
   data,
   columns,
@@ -105,23 +126,7 @@ export function DataTable<T extends { id: number }>({
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
-  // Search the text each column shows, ignoring case, including its text for an empty value.
-  const searchFn = useMemo(() => {
-    const emptyText = new Map(
-      columns.map((c) => {
-        const def = c as { id?: string; accessorKey?: string; meta?: ColumnMeta };
-        return [def.id ?? def.accessorKey ?? "", def.meta?.emptyText ?? ""];
-      }),
-    );
-    return constructFilterFn({
-      filter: (value: unknown, search: string, _row: unknown, columnId: string) => {
-        const text = value === null || value === undefined || value === "" ? emptyText.get(columnId) ?? "" : String(value);
-        return text.toLowerCase().includes(search);
-      },
-      resolveFilterValue: (search: unknown) => String(search).toLowerCase(),
-      autoRemove: (search: unknown) => !search,
-    });
-  }, [columns]);
+  const searchFn = useMemo(() => shownTextFilter(columns), [columns]);
 
   const table = useTable({
     features,
@@ -151,8 +156,6 @@ export function DataTable<T extends { id: number }>({
   const lastPage = Math.max(0, Math.ceil(total / pagination.pageSize) - 1);
   if (pagination.pageIndex > lastPage) setPagination((p) => ({ ...p, pageIndex: lastPage }));
   const rows = table.getRowModel().rows;
-  const first = total === 0 ? 0 : pagination.pageIndex * pagination.pageSize + 1;
-  const last = Math.min(total, (pagination.pageIndex + 1) * pagination.pageSize);
   const hasActions = Boolean(onEdit || onDelete);
 
   const search = (value: string) => {
@@ -197,29 +200,9 @@ export function DataTable<T extends { id: number }>({
             <thead>
               {table.getHeaderGroups().map((group) => (
                 <tr key={group.id}>
-                  {group.headers.map((header) => {
-                    const column = header.column;
-                    const meta = (column.columnDef.meta ?? {}) as ColumnMeta;
-                    const sorted = column.getIsSorted();
-                    const canSort = column.getCanSort();
-                    return (
-                      <th
-                        key={header.id}
-                        className={meta.numeric ? "num-col" : undefined}
-                        aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
-                      >
-                        {canSort ? (
-                          <button type="button" className="dt-sort" onClick={column.getToggleSortingHandler()}>
-                            <table.FlexRender header={header} />
-                            {sorted === "asc" && <ArrowUp size={14} aria-hidden="true" />}
-                            {sorted === "desc" && <ArrowDown size={14} aria-hidden="true" />}
-                          </button>
-                        ) : (
-                          <table.FlexRender header={header} />
-                        )}
-                      </th>
-                    );
-                  })}
+                  {group.headers.map((header) => (
+                    <HeadingCell key={header.id} table={table} header={header} />
+                  ))}
                   {hasActions && (
                     <th className="dt-actions-col">
                       <span className="sr-only">Actions</span>
@@ -248,30 +231,11 @@ export function DataTable<T extends { id: number }>({
                     );
                   })}
                   {hasActions && (
-                    <td className="dt-actions">
-                      {onEdit && (
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          aria-label={`Edit ${rowName(row.original)}`}
-                          title="Edit"
-                          onClick={() => onEdit(row.original)}
-                        >
-                          <Pencil size={15} aria-hidden="true" />
-                        </button>
-                      )}
-                      {onDelete && (
-                        <button
-                          type="button"
-                          className="icon-btn danger"
-                          aria-label={`Delete ${rowName(row.original)}`}
-                          title="Delete"
-                          onClick={() => onDelete(row.original)}
-                        >
-                          <Trash2 size={15} aria-hidden="true" />
-                        </button>
-                      )}
-                    </td>
+                    <RowActions
+                      name={rowName(row.original)}
+                      onEdit={onEdit && (() => onEdit(row.original))}
+                      onDelete={onDelete && (() => onDelete(row.original))}
+                    />
                   )}
                 </tr>
               ))}
@@ -279,33 +243,99 @@ export function DataTable<T extends { id: number }>({
           </table>
         </div>
       )}
-      {!compact && total > 0 && (
-        <div className="dt-foot">
-          <span className="dt-count num" aria-live="polite">
-            {first.toLocaleString("en-US")}–{last.toLocaleString("en-US")} of {total.toLocaleString("en-US")}
-          </span>
-          <div className="dt-pages">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Previous page"
-              disabled={!table.getCanPreviousPage()}
-              onClick={() => table.previousPage()}
-            >
-              <ChevronLeft size={16} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Next page"
-              disabled={!table.getCanNextPage()}
-              onClick={() => table.nextPage()}
-            >
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+      {!compact && total > 0 && <Pager table={table} total={total} {...pagination} />}
+    </div>
+  );
+}
+
+interface HeadingCellProps<T extends RowData> {
+  table: ReactTable<typeof features, T>;
+  header: Header<typeof features, T, unknown>;
+}
+
+const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
+
+function HeadingCell<T extends RowData>({ table, header }: HeadingCellProps<T>) {
+  const column = header.column;
+  const meta = (column.columnDef.meta ?? {}) as ColumnMeta;
+  const sorted = column.getIsSorted();
+  return (
+    <th className={meta.numeric ? "num-col" : undefined} aria-sort={sorted ? ARIA_SORT[sorted] : undefined}>
+      {column.getCanSort() ? (
+        <button type="button" className="dt-sort" onClick={column.getToggleSortingHandler()}>
+          <table.FlexRender header={header} />
+          {sorted === "asc" && <ArrowUp size={14} aria-hidden="true" />}
+          {sorted === "desc" && <ArrowDown size={14} aria-hidden="true" />}
+        </button>
+      ) : (
+        <table.FlexRender header={header} />
       )}
+    </th>
+  );
+}
+
+interface RowActionsProps {
+  name: string;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}
+
+function RowActions({ name, onEdit, onDelete }: RowActionsProps) {
+  return (
+    <td className="dt-actions">
+      {onEdit && (
+        <button type="button" className="icon-btn" aria-label={`Edit ${name}`} title="Edit" onClick={onEdit}>
+          <Pencil size={15} aria-hidden="true" />
+        </button>
+      )}
+      {onDelete && (
+        <button
+          type="button"
+          className="icon-btn danger"
+          aria-label={`Delete ${name}`}
+          title="Delete"
+          onClick={onDelete}
+        >
+          <Trash2 size={15} aria-hidden="true" />
+        </button>
+      )}
+    </td>
+  );
+}
+
+interface PagerProps<T extends RowData> extends PaginationState {
+  table: ReactTable<typeof features, T>;
+  total: number;
+}
+
+function Pager<T extends RowData>({ table, total, pageIndex, pageSize }: PagerProps<T>) {
+  const first = pageIndex * pageSize + 1;
+  const last = Math.min(total, (pageIndex + 1) * pageSize);
+  return (
+    <div className="dt-foot">
+      <span className="dt-count num" aria-live="polite">
+        {first.toLocaleString("en-US")}–{last.toLocaleString("en-US")} of {total.toLocaleString("en-US")}
+      </span>
+      <div className="dt-pages">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Previous page"
+          disabled={!table.getCanPreviousPage()}
+          onClick={() => table.previousPage()}
+        >
+          <ChevronLeft size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Next page"
+          disabled={!table.getCanNextPage()}
+          onClick={() => table.nextPage()}
+        >
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

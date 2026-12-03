@@ -6,7 +6,8 @@ import { useIndustries, useSaveOrganization } from "../../api/queries";
 import type { Organization } from "../../api/types";
 import { Dialog } from "../ui/Dialog";
 import { useToast } from "../ui/Toast";
-import { Field, applyServerErrors, describe } from "./Field";
+import { Field, InputField, applyServerErrors, describe } from "./Field";
+import { FormActions } from "./FormActions";
 
 /** Add https:// to a website typed without it. */
 export function withScheme(website: string): string {
@@ -40,6 +41,17 @@ export function OrganizationForm(props: Props) {
   return props.open ? <OrganizationFormBody {...props} /> : null;
 }
 
+const NEW_ORGANIZATION: Values = { name: "", website: "", industry: "", notes: "" };
+
+function valuesOf(organization: Organization): Values {
+  return {
+    name: organization.name,
+    website: organization.website ?? "",
+    industry: organization.industry ?? "",
+    notes: organization.notes ?? "",
+  };
+}
+
 function OrganizationFormBody({ open, onOpenChange, organization, onSaved }: Props) {
   const save = useSaveOrganization();
   const industries = useIndustries().data ?? [];
@@ -52,12 +64,7 @@ function OrganizationFormBody({ open, onOpenChange, organization, onSaved }: Pro
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, Output>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: organization?.name ?? "",
-      website: organization?.website ?? "",
-      industry: organization?.industry ?? "",
-      notes: organization?.notes ?? "",
-    },
+    defaultValues: organization ? valuesOf(organization) : NEW_ORGANIZATION,
   });
 
   const onSubmit = async (values: Output) => {
@@ -83,43 +90,43 @@ function OrganizationFormBody({ open, onOpenChange, organization, onSaved }: Pro
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={organization ? "Edit organization" : "New organization"}>
       <form className="form" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <Field id="org-name" label="Name" error={errors.name?.message}>
-          <input id="org-name" className="input" autoComplete="off" {...register("name")} {...describe("org-name", errors.name?.message)} />
-        </Field>
-        <Field id="org-website" label="Website" error={errors.website?.message} optional>
-          <input
-            id="org-website"
+        <InputField id="org-name" label="Name" error={errors.name} {...register("name")} />
+        <InputField
+          id="org-website"
+          label="Website"
+          placeholder="acme.com"
+          error={errors.website}
+          optional
+          {...register("website")}
+        />
+        <InputField
+          id="org-industry"
+          label="Industry"
+          list="org-industries"
+          error={errors.industry}
+          optional
+          {...register("industry")}
+        />
+        <datalist id="org-industries">
+          {industries.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+        <Field id="org-notes" label="Notes" error={errors.notes?.message} optional>
+          <textarea
+            id="org-notes"
             className="input"
-            placeholder="acme.com"
-            autoComplete="off"
-            {...register("website")}
-            {...describe("org-website", errors.website?.message)}
+            rows={3}
+            {...register("notes")}
+            {...describe("org-notes", errors.notes?.message)}
           />
         </Field>
-        <Field id="org-industry" label="Industry" error={errors.industry?.message} optional>
-          <input id="org-industry" className="input" list="org-industries" autoComplete="off" {...register("industry")} />
-          <datalist id="org-industries">
-            {industries.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </Field>
-        <Field id="org-notes" label="Notes" optional>
-          <textarea id="org-notes" className="input" rows={3} {...register("notes")} />
-        </Field>
-        {formError && (
-          <p className="form-error" role="alert">
-            {formError}
-          </p>
-        )}
-        <div className="dlg-actions">
-          <button type="button" className="btn" onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {organization ? "Save changes" : "Add organization"}
-          </button>
-        </div>
+        <FormActions
+          error={formError}
+          saveLabel={organization ? "Save changes" : "Add organization"}
+          saving={isSubmitting}
+          onCancel={() => onOpenChange(false)}
+        />
       </form>
     </Dialog>
   );

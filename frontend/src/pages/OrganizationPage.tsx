@@ -2,42 +2,19 @@ import { ChevronLeft, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useOrganization } from "../api/queries";
-import type { Contact, OrganizationDetail } from "../api/types";
+import type { OrganizationDetail } from "../api/types";
 import { ConfirmDelete } from "../components/ConfirmDelete";
-import { DataTable, columnHelper, type TableColumn } from "../components/DataTable";
+import { DataTable } from "../components/DataTable";
 import { ContactForm } from "../components/forms/ContactForm";
 import { DealForm } from "../components/forms/DealForm";
 import { OrganizationForm } from "../components/forms/OrganizationForm";
-import { StatusBadge } from "../components/ui/Badge";
 import { PageState } from "../components/ui/PageState";
 import { Panel } from "../components/ui/Panel";
 import { formatCount, formatMoney } from "../lib/format";
+import { contactColumns } from "./Contacts";
 import { dealColumns } from "./Deals";
 
-const col = columnHelper<Contact>();
-const contactColumns: TableColumn<Contact>[] = [
-  col.accessor("name", {
-    header: "Name",
-    cell: (info) => (
-      <Link className="row-link" to={`/contacts/${info.row.original.id}`}>
-        {info.getValue()}
-      </Link>
-    ),
-  }),
-  col.accessor((c) => c.job_title ?? undefined, {
-    id: "job_title",
-    header: "Job title",
-    sortUndefined: "last",
-    cell: (info) => info.getValue() ?? "",
-  }),
-  col.accessor((c) => c.email ?? undefined, {
-    id: "email",
-    header: "Email",
-    sortUndefined: "last",
-    cell: (info) => (info.getValue() ? <a href={`mailto:${info.getValue()}`}>{info.getValue()}</a> : ""),
-  }),
-  col.accessor("status", { header: "Status", cell: (info) => <StatusBadge status={info.getValue()} /> }),
-];
+const orgContactColumns = [contactColumns.name, contactColumns.jobTitle, contactColumns.email, contactColumns.status];
 
 const orgDealColumns = [
   dealColumns.name,
@@ -56,7 +33,11 @@ export function OrganizationPage() {
         <ChevronLeft size={15} aria-hidden="true" />
         Organizations
       </Link>
-      <PageState query={organization} noun="organization" backTo={{ href: "/organizations", label: "All organizations" }}>
+      <PageState
+        query={organization}
+        noun="organization"
+        backTo={{ href: "/organizations", label: "All organizations" }}
+      >
         {(org) => <OrganizationView org={org} />}
       </PageState>
     </main>
@@ -136,7 +117,7 @@ function OrganizationView({ org }: { org: OrganizationDetail }) {
         <DataTable
           compact
           data={org.contacts}
-          columns={contactColumns}
+          columns={orgContactColumns}
           label={`Contacts at ${org.name}`}
           rowHref={(c) => `/contacts/${c.id}`}
           rowName={(c) => c.name}

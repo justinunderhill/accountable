@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderWithApp } from "../test/render";
 import { DataTable, columnHelper, type TableColumn } from "./DataTable";
 
@@ -42,7 +42,10 @@ function Refreshing() {
   const [filter, setFilter] = useState("a");
   return (
     <>
-      <button type="button" onClick={() => setRows((r) => r.map((x, i) => (i === 60 ? { ...x, city: "Edited" } : { ...x })))}>
+      <button
+        type="button"
+        onClick={() => setRows((r) => r.map((x, i) => (i === 60 ? { ...x, city: "Edited" } : { ...x })))}
+      >
         Edit a row
       </button>
       <button type="button" onClick={() => setRows((r) => r.slice(0, r.length - 30))}>
@@ -203,5 +206,72 @@ describe("DataTable", () => {
   it("has an empty state", () => {
     renderTable([]);
     expect(screen.getByText("Nothing here yet. Add your first company.")).toBeInTheDocument();
+  });
+
+  it("goes back a page", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await user.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(screen.getByText("1–50 of 120")).toBeInTheDocument();
+  });
+
+  it("clears a search that finds nothing", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await user.type(screen.getByRole("searchbox"), "nowhere");
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.getByText("1–50 of 120")).toBeInTheDocument();
+  });
+
+  it("opens the record's page from its row", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await user.click(screen.getByText("Company 000"));
+    expect(await screen.findByText("Another page")).toBeInTheDocument();
+  });
+
+  it("edits and deletes a row without opening it", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    renderWithApp(
+      <DataTable
+        data={ROWS.slice(0, 3)}
+        columns={columns}
+        label="Companies"
+        rowHref={(r) => `/companies/${r.id}`}
+        rowName={(r) => r.name}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        emptyLine="None"
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Edit Company 037" }));
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith(ROWS[1]);
+    await user.click(screen.getByRole("button", { name: "Delete Company 074" }));
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith(ROWS[2]);
+    expect(screen.getByRole("table", { name: "Companies" })).toBeInTheDocument();
+  });
+
+  it("has no search, paging or row buttons when it's compact, but still sorts", async () => {
+    const user = userEvent.setup();
+    renderWithApp(
+      <DataTable
+        data={ROWS}
+        columns={columns}
+        label="Companies"
+        rowHref={(r) => `/companies/${r.id}`}
+        rowName={(r) => r.name}
+        emptyLine="None"
+        compact
+      />,
+    );
+    expect(names()).toHaveLength(120);
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Name" }));
+    expect(names()[0]).toBe("Company 000");
   });
 });

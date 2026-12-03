@@ -15,6 +15,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict
 
 from . import rules
+from .errors import InvalidField
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -22,10 +23,10 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 def _text(message: str, max_length: int = 200):
     def check(value: Any) -> str:
         if not isinstance(value, str) or not value.strip():
-            raise ValueError(message)
+            raise InvalidField(message)
         value = value.strip()
         if len(value) > max_length:
-            raise ValueError(f"Keep this to {max_length} characters or fewer.")
+            raise InvalidField(f"Keep this to {max_length} characters or fewer.")
         return value
 
     return check
@@ -35,7 +36,7 @@ def _optional_text(value: Any) -> str | None:
     if value is None:
         return None
     if not isinstance(value, str):
-        raise ValueError("Enter some text.")
+        raise InvalidField("Enter some text.")
     return value.strip() or None
 
 
@@ -45,7 +46,7 @@ def _website(value: Any) -> str | None:
         return None
     # Any case, as the form allows: "HTTPS://acme.com" is a fine website.
     if not re.match(r"^https?://\S+$", value, re.IGNORECASE):
-        raise ValueError("Start the website with http:// or https://.")
+        raise InvalidField("Start the website with http:// or https://.")
     return value
 
 
@@ -54,14 +55,14 @@ def _email(value: Any) -> str | None:
     if value is None:
         return None
     if not EMAIL.match(value):
-        raise ValueError("Enter a valid email address, such as name@company.com.")
+        raise InvalidField("Enter a valid email address, such as name@company.com.")
     return value
 
 
 def _choice(options: tuple[str, ...], message: str):
     def check(value: Any) -> str:
         if value not in options:
-            raise ValueError(message)
+            raise InvalidField(message)
         return value
 
     return check
@@ -69,23 +70,23 @@ def _choice(options: tuple[str, ...], message: str):
 
 def _whole_number(value: Any, message: str) -> int:
     if isinstance(value, bool):
-        raise ValueError(message)
+        raise InvalidField(message)
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     if isinstance(value, str) and re.fullmatch(r"-?\d+", value.strip()):
         value = int(value)
     if not isinstance(value, int):
-        raise ValueError(message)
+        raise InvalidField(message)
     return value
 
 
 def _id(message: str):
     def check(value: Any) -> int:
         if value is None or value == "":
-            raise ValueError(message)
+            raise InvalidField(message)
         number = _whole_number(value, message)
         if number < 1:
-            raise ValueError(message)
+            raise InvalidField(message)
         return number
 
     return check
@@ -100,14 +101,14 @@ def _optional_id(value: Any) -> int | None:
 def _value_cents(value: Any) -> int:
     number = _whole_number(value, "Enter a value in whole dollars.")
     if number < 0:
-        raise ValueError("Enter a value of $0 or more.")
+        raise InvalidField("Enter a value of $0 or more.")
     return number
 
 
 def _probability(value: Any) -> int:
     number = _whole_number(value, "Enter a probability from 0 to 100.")
     if not 0 <= number <= 100:
-        raise ValueError("Enter a probability from 0 to 100.")
+        raise InvalidField("Enter a probability from 0 to 100.")
     return number
 
 
@@ -116,11 +117,11 @@ def _date(message: str):
         if isinstance(value, date) and not isinstance(value, datetime):
             return value.isoformat()
         if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
-            raise ValueError(message)
+            raise InvalidField(message)
         try:
             return date.fromisoformat(value.strip()).isoformat()
         except ValueError:
-            raise ValueError(message) from None
+            raise InvalidField(message) from None
 
     return check
 
@@ -134,11 +135,11 @@ def _optional_date(value: Any) -> str | None:
 def _datetime(value: Any) -> str:
     message = "Enter the date and time it happened."
     if not value:
-        raise ValueError(message)
+        raise InvalidField(message)
     try:
         moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
     except ValueError:
-        raise ValueError(message) from None
+        raise InvalidField(message) from None
     if moment.tzinfo is not None:
         moment = moment.astimezone().replace(tzinfo=None)
     return moment.replace(microsecond=0).isoformat(timespec="seconds")
@@ -146,27 +147,54 @@ def _datetime(value: Any) -> str:
 
 def _bool(value: Any) -> bool:
     if not isinstance(value, bool):
-        raise ValueError("Choose yes or no.")
+        raise InvalidField("Choose yes or no.")
     return value
 
 
-Name = Annotated[str, BeforeValidator(_text("Enter a name."))]
-Description = Annotated[str, BeforeValidator(_text("Enter a description.", max_length=5000))]
+check_name = BeforeValidator(_text("Enter a name."))
+check_description = BeforeValidator(_text("Enter a description.", max_length=5000))
+check_status = BeforeValidator(_choice(rules.STATUSES, "Pick a status: lead, qualified or customer."))
+check_stage = BeforeValidator(_choice(rules.STAGES, "Pick a stage."))
+check_activity_type = BeforeValidator(_choice(rules.ACTIVITY_TYPES, "Pick note, call or email."))
+check_organization = BeforeValidator(_id("Pick an organization."))
+check_contact = BeforeValidator(_id("Pick a main contact."))
+check_value = BeforeValidator(_value_cents)
+check_probability = BeforeValidator(_probability)
+check_close_date = BeforeValidator(_date("Enter a close date."))
+check_occurred_at = BeforeValidator(_datetime)
+check_flag = BeforeValidator(_bool)
+
+Name = Annotated[str, check_name]
+Description = Annotated[str, check_description]
 OptionalText = Annotated[str | None, BeforeValidator(_optional_text)]
 Website = Annotated[str | None, BeforeValidator(_website)]
 Email = Annotated[str | None, BeforeValidator(_email)]
-Status = Annotated[str, BeforeValidator(_choice(rules.STATUSES, "Pick a status: lead, qualified or customer."))]
-Stage = Annotated[str, BeforeValidator(_choice(rules.STAGES, "Pick a stage."))]
-ActivityType = Annotated[str, BeforeValidator(_choice(rules.ACTIVITY_TYPES, "Pick note, call or email."))]
-OrganizationRef = Annotated[int, BeforeValidator(_id("Pick an organization."))]
-ContactRef = Annotated[int, BeforeValidator(_id("Pick a main contact."))]
+Status = Annotated[str, check_status]
+Stage = Annotated[str, check_stage]
+ActivityType = Annotated[str, check_activity_type]
+OrganizationRef = Annotated[int, check_organization]
+ContactRef = Annotated[int, check_contact]
 OptionalRef = Annotated[int | None, BeforeValidator(_optional_id)]
-ValueCents = Annotated[int, BeforeValidator(_value_cents)]
-Probability = Annotated[int, BeforeValidator(_probability)]
-CloseDate = Annotated[str, BeforeValidator(_date("Enter a close date."))]
+ValueCents = Annotated[int, check_value]
+Probability = Annotated[int, check_probability]
+CloseDate = Annotated[str, check_close_date]
 OptionalDate = Annotated[str | None, BeforeValidator(_optional_date)]
-OccurredAt = Annotated[str, BeforeValidator(_datetime)]
-Flag = Annotated[bool, BeforeValidator(_bool)]
+OccurredAt = Annotated[str, check_occurred_at]
+Flag = Annotated[bool, check_flag]
+
+# For patches: None only stands for "not sent". The check still refuses a null that was sent.
+NamePatch = Annotated[str | None, check_name]
+DescriptionPatch = Annotated[str | None, check_description]
+StatusPatch = Annotated[str | None, check_status]
+StagePatch = Annotated[str | None, check_stage]
+ActivityTypePatch = Annotated[str | None, check_activity_type]
+OrganizationRefPatch = Annotated[int | None, check_organization]
+ContactRefPatch = Annotated[int | None, check_contact]
+ValueCentsPatch = Annotated[int | None, check_value]
+ProbabilityPatch = Annotated[int | None, check_probability]
+CloseDatePatch = Annotated[str | None, check_close_date]
+OccurredAtPatch = Annotated[str | None, check_occurred_at]
+FlagPatch = Annotated[bool | None, check_flag]
 
 
 class _Request(BaseModel):
@@ -188,7 +216,7 @@ class OrganizationCreate(_Request):
 
 
 class OrganizationPatch(_Request):
-    name: Name = None  # type: ignore[assignment]
+    name: NamePatch = None
     website: Website = None
     industry: OptionalText = None
     notes: OptionalText = None
@@ -207,12 +235,12 @@ class ContactCreate(_Request):
 
 
 class ContactPatch(_Request):
-    name: Name = None  # type: ignore[assignment]
-    organization_id: OrganizationRef = None  # type: ignore[assignment]
+    name: NamePatch = None
+    organization_id: OrganizationRefPatch = None
     email: Email = None
     phone: OptionalText = None
     job_title: OptionalText = None
-    status: Status = None  # type: ignore[assignment]
+    status: StatusPatch = None
 
 
 # Deals
@@ -229,13 +257,13 @@ class DealCreate(_Request):
 
 
 class DealPatch(_Request):
-    name: Name = None  # type: ignore[assignment]
-    contact_id: ContactRef = None  # type: ignore[assignment]
+    name: NamePatch = None
+    contact_id: ContactRefPatch = None
     organization_id: OptionalRef = None
-    stage: Stage = None  # type: ignore[assignment]
-    value_cents: ValueCents = None  # type: ignore[assignment]
-    probability: Probability = None  # type: ignore[assignment]
-    close_date: CloseDate = None  # type: ignore[assignment]
+    stage: StagePatch = None
+    value_cents: ValueCentsPatch = None
+    probability: ProbabilityPatch = None
+    close_date: CloseDatePatch = None
 
 
 class DealMove(_Request):
@@ -257,11 +285,11 @@ class ActivityCreate(_Request):
 
 
 class ActivityPatch(_Request):
-    type: ActivityType = None  # type: ignore[assignment]
-    description: Description = None  # type: ignore[assignment]
-    occurred_at: OccurredAt = None  # type: ignore[assignment]
+    type: ActivityTypePatch = None
+    description: DescriptionPatch = None
+    occurred_at: OccurredAtPatch = None
     follow_up_date: OptionalDate = None
-    done: Flag = None  # type: ignore[assignment]
+    done: FlagPatch = None
 
 
 # Responses

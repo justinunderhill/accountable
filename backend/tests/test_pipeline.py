@@ -21,7 +21,7 @@ def board(make):
     a = make.deal(contact_id=contact["id"], stage="new", value_cents=100_000)
     e = make.deal(contact_id=contact["id"], stage="qualified", value_cents=500_000)
     d = make.deal(contact_id=contact["id"], stage="qualified", value_cents=400_000)
-    return {k: v["id"] for k, v in dict(a=a, b=b, c=c, d=d, e=e).items()}
+    return {"a": a["id"], "b": b["id"], "c": c["id"], "d": d["id"], "e": e["id"]}
 
 
 def test_every_stage_has_a_column_in_order(client):

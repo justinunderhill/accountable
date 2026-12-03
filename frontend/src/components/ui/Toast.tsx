@@ -23,10 +23,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItems((current) => [...current.slice(-3), { id: nextId++, message, tone }]);
   }, []);
   const remove = (id: number) => setItems((current) => current.filter((t) => t.id !== id));
-  const api = useMemo<ToastApi>(
-    () => ({ success: (m) => push(m, "success"), error: (m) => push(m, "error") }),
-    [push],
-  );
+  const api = useMemo<ToastApi>(() => ({ success: (m) => push(m, "success"), error: (m) => push(m, "error") }), [push]);
 
   return (
     <ToastContext.Provider value={api}>

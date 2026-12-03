@@ -103,8 +103,14 @@ export class Api {
 /** Pick an option from a searchable select by typing part of its label. */
 export async function pick(page: Page, scope: Locator, field: RegExp | string, label: string) {
   await scope.getByRole("combobox", { name: field }).click();
-  await page.locator(".select-pop").getByPlaceholder(/^Search/).fill(label);
-  await page.getByRole("option", { name: new RegExp(escape(label)) }).first().click();
+  await page
+    .locator(".select-pop")
+    .getByPlaceholder(/^Search/)
+    .fill(label);
+  await page
+    .getByRole("option", { name: new RegExp(escape(label)) })
+    .first()
+    .click();
 }
 
 export function escape(text: string): string {
@@ -113,9 +119,9 @@ export function escape(text: string): string {
 
 /** The text of the first cell in each body row of a table. */
 export async function firstColumn(table: Locator): Promise<string[]> {
-  return table.locator("tbody tr").evaluateAll((rows) =>
-    rows.map((row) => (row.querySelector("td")?.textContent ?? "").trim()),
-  );
+  return table
+    .locator("tbody tr")
+    .evaluateAll((rows) => rows.map((row) => (row.querySelector("td")?.textContent ?? "").trim()));
 }
 
 /** How the tables sort text: ignoring case, with runs of digits compared as numbers. */

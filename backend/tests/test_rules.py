@@ -70,36 +70,38 @@ class TestStageChange:
 
 
 class TestReorder:
-    columns = {"new": [1, 2, 3], "qualified": [4, 5]}
+    @pytest.fixture
+    def columns(self):
+        return {"new": [1, 2, 3], "qualified": [4, 5]}
 
-    def test_to_the_top_within_a_column(self):
-        assert rules.reorder(self.columns, 3, "new", 0)["new"] == [3, 1, 2]
+    def test_to_the_top_within_a_column(self, columns):
+        assert rules.reorder(columns, 3, "new", 0)["new"] == [3, 1, 2]
 
-    def test_to_the_middle_within_a_column(self):
-        assert rules.reorder(self.columns, 1, "new", 1)["new"] == [2, 1, 3]
+    def test_to_the_middle_within_a_column(self, columns):
+        assert rules.reorder(columns, 1, "new", 1)["new"] == [2, 1, 3]
 
-    def test_to_the_end_within_a_column(self):
-        assert rules.reorder(self.columns, 1, "new", 2)["new"] == [2, 3, 1]
+    def test_to_the_end_within_a_column(self, columns):
+        assert rules.reorder(columns, 1, "new", 2)["new"] == [2, 3, 1]
 
-    def test_between_columns_to_the_top(self):
-        result = rules.reorder(self.columns, 2, "qualified", 0)
+    def test_between_columns_to_the_top(self, columns):
+        result = rules.reorder(columns, 2, "qualified", 0)
         assert result == {"new": [1, 3], "qualified": [2, 4, 5]}
 
-    def test_between_columns_to_the_middle(self):
-        assert rules.reorder(self.columns, 2, "qualified", 1)["qualified"] == [4, 2, 5]
+    def test_between_columns_to_the_middle(self, columns):
+        assert rules.reorder(columns, 2, "qualified", 1)["qualified"] == [4, 2, 5]
 
-    def test_between_columns_to_the_end(self):
-        assert rules.reorder(self.columns, 2, "qualified", 2)["qualified"] == [4, 5, 2]
+    def test_between_columns_to_the_end(self, columns):
+        assert rules.reorder(columns, 2, "qualified", 2)["qualified"] == [4, 5, 2]
 
-    def test_an_index_past_the_end_goes_last(self):
-        assert rules.reorder(self.columns, 2, "qualified", 99)["qualified"] == [4, 5, 2]
+    def test_an_index_past_the_end_goes_last(self, columns):
+        assert rules.reorder(columns, 2, "qualified", 99)["qualified"] == [4, 5, 2]
 
-    def test_into_an_empty_column(self):
-        assert rules.reorder(self.columns, 4, "won", 0)["won"] == [4]
+    def test_into_an_empty_column(self, columns):
+        assert rules.reorder(columns, 4, "won", 0)["won"] == [4]
 
-    def test_does_not_change_the_input(self):
-        rules.reorder(self.columns, 1, "qualified", 0)
-        assert self.columns == {"new": [1, 2, 3], "qualified": [4, 5]}
+    def test_does_not_change_the_input(self, columns):
+        rules.reorder(columns, 1, "qualified", 0)
+        assert columns == {"new": [1, 2, 3], "qualified": [4, 5]}
 
 
 class TestFunnel:

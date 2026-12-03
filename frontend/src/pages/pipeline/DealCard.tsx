@@ -77,6 +77,8 @@ export const DealCard = memo(function DealCard({ deal, onOpen }: DealCardProps) 
       data-deal-id={deal.id}
       {...attributes}
       {...listeners}
+      role="button"
+      tabIndex={0}
       onKeyDown={onKeyDown}
       aria-roledescription="deal card"
       aria-label={`${deal.name}, ${formatMoney(deal.value_cents)}${deal.late ? ", late" : ""}`}
