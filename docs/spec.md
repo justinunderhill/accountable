@@ -1,6 +1,6 @@
 # Spec: Accountable
 
-This file describes the whole product as it stands today: what it's for, how it behaves and how it looks. It's the authority on what Accountable does. The look follows the brand skill (`.claude/Skills/brand/SKILL.md`), and the stack follows `docs/TECH_STACK.md`.
+This file describes the whole product as it stands today: what it's for, how it behaves and how it looks. It's the authority on what Accountable does. The look follows the brand skill (`.claude/skills/brand/SKILL.md`), and the stack follows `docs/TECH_STACK.md`.
 
 ## Problem
 
