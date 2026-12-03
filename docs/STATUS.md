@@ -39,8 +39,8 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 - **CI.** `.github/workflows/ci.yml` runs gitleaks and then `npm run check` on every push to any branch. If it fails, the run has the Playwright report to download.
 - **Improvement step.** `docs/IMPROVE.md` says how to improve the harness at Deploy, after the review fixes and before the merge. `AGENTS.md` points to it.
 - **Dark mode.** A toggle at the bottom of the rail switches every page, and the choice is kept in the browser. Every color is a token in `tokens.css`, with the dark values in one block, and `colors.test.ts` fails if a color is written out anywhere else. `index.html` applies the saved mode before the first paint. Screenshots are in `docs/changes/dark-mode/`.
-  - **Light mode is unchanged.** 71 screenshots of pages, forms, dialogs, messages, hovers and a drag match the code from before the change, with no pixels different outside the toggle. They were taken with Chrome's GPU drawing off, because the GPU smooths rounded corners slightly differently once the toggle is on the page. The review then fixed one light mode fault that was there before: the "Go to the dashboard" button was unreadable on hover.
-  - **Dark text is readable.** `e2e/dark-mode.spec.ts` measures the text on each screen and expects 4.5:1 or better. A person has checked Chrome's own popups by eye: the date picker, and the Stage and Status lists.
+  - **Light mode is unchanged.** 71 screenshots of pages, forms, dialogs, messages, hovers and a drag match the code from before the change, with no pixels different outside the toggle. They were taken with Chrome's GPU drawing off, because the GPU smooths rounded corners slightly differently once the toggle is on the page. The only changes since are in "Fixes from the dark mode review".
+  - **Dark text is readable.** `e2e/dark-mode.spec.ts` measures the text on each screen, and on each page with each kind of link, button and row hovered, and expects 4.5:1 or better. A person has checked Chrome's own popups by eye: the date picker, and the Stage and Status lists.
 
 ## Checks in Phase 9
 
@@ -76,7 +76,12 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 - The keyboard test for the board waits for each key to take effect. It pressed keys faster than the board could follow, so it failed at random.
 - The test that starts the whole app loads it before the test's time limit begins. Loading took 4 to 5 seconds of a 5 second limit, so it failed at random.
 
+## Fixes from the dark mode review
+
+- The "Go to the dashboard" button on "Page not found" keeps its Midnight text on hover, in both modes. The color for hovered links replaced it, which had been so since the MVP.
+- The rail scrolls in a window too short to show all of it. The toggle had made it taller, and was cut off.
+- The tooltip on the open pipeline bar shows in full, below the bar, in both modes. The bar's rounded corners had cut most of it off since the MVP. The dashboard's end-to-end test now expects all of each chart's tooltip to show.
+
 ## Still to do
 
-- **The tooltip on the open pipeline bar is cut off.** The bar hides anything outside its rounded corners, so most of the tooltip is lost, in both modes. It was like this before dark mode, which left light mode as it was.
 - **Success criterion 8 in the MVP's intent needs a person.** Someone should use the app end to end in Chrome with DevTools open, the way a salesperson would. The automated checks above don't replace that.

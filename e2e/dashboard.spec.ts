@@ -103,6 +103,8 @@ test("marking a deal won and adding a follow-up change the dashboard", async ({ 
 test("the line chart, bar chart, funnel and stage bar are all there, with tooltips on hover", async ({ page }) => {
   await page.goto("/");
   const tooltip = page.locator(".tt");
+  // Also fails if something around the tooltip cuts part of it off.
+  const expectAllShown = () => expect(tooltip).toBeInViewport({ ratio: 1 });
 
   await page
     .getByTestId("revenue-chart")
@@ -111,12 +113,14 @@ test("the line chart, bar chart, funnel and stage bar are all there, with toolti
   await expect(tooltip).toBeVisible();
   await expect(tooltip).toContainText(/\$[\d,]+/);
   await expect(tooltip).toContainText(/deals? won/);
+  await expectAllShown();
 
   await page
     .getByTestId("deals-chart")
     .locator(".recharts-surface")
     .hover({ position: { x: 150, y: 150 } });
   await expect(tooltip).toContainText(/\d+ deals? won/);
+  await expectAllShown();
 
   const funnel = page.getByTestId("funnel-chart");
   for (const stage of ["New", "Qualified", "Proposal", "Negotiation", "Won"]) {
@@ -125,11 +129,20 @@ test("the line chart, bar chart, funnel and stage bar are all there, with toolti
   await funnel.locator(".recharts-bar-rectangle").first().hover();
   await expect(tooltip).toContainText("Reached New");
   await expect(tooltip).toContainText("100% of New");
+  await expectAllShown();
 
   const stageBar = page.getByRole("region", { name: "Open pipeline by stage" });
   for (const stage of ["New", "Qualified", "Proposal", "Negotiation"]) {
     await expect(stageBar.getByRole("listitem").filter({ hasText: stage })).toBeVisible();
   }
-  await page.getByTestId("stage-bar").locator(".recharts-bar-rectangle").first().hover();
-  await expect(tooltip).toContainText("of open value");
+  const segments = page.getByTestId("stage-bar").locator(".recharts-bar-rectangle");
+  for (const [segment, stage] of [
+    [segments.first(), "New"],
+    [segments.last(), "Negotiation"],
+  ] as const) {
+    await segment.hover();
+    await expect(tooltip).toContainText(stage);
+    await expect(tooltip).toContainText("of open value");
+    await expectAllShown();
+  }
 });

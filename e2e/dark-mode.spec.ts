@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expectReadableText } from "./contrast";
 import { expect, test, type Api } from "./fixtures";
 
@@ -29,6 +29,17 @@ async function open(page: Page, path: string, heading: string) {
   await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   // The heading of some pages shows before their data.
   await page.waitForLoadState("networkidle");
+}
+
+/** One of each kind of link, button and table row on the page, told apart by how they're styled. */
+async function hoverTargets(page: Page): Promise<Locator[]> {
+  const all = page.locator("a:visible, button:enabled:visible, tbody tr:visible");
+  const kinds = await all.evaluateAll((elements) =>
+    elements.map((element) =>
+      [element.tagName, element.className, element.parentElement?.className, element.getAttribute("data-state")].join(),
+    ),
+  );
+  return kinds.flatMap((kind, i) => (kinds.indexOf(kind) === i ? [all.nth(i)] : []));
 }
 
 /** A linked organization, contact and late deal, with every kind of timeline entry and follow-up. */
@@ -142,7 +153,8 @@ test("switching from the keyboard keeps what was typed and picked", async ({ pag
 test.describe("text is readable in dark mode", () => {
   test.beforeEach(({ page }) => startInDarkMode(page));
 
-  test("on every page", async ({ page, api }) => {
+  test("on every page, with each kind of link, button and row hovered", async ({ page, api }) => {
+    test.slow();
     const { org, contact, deal } = await linkedRecords(api);
     for (const [path, heading, includes] of [
       ["/", "Dashboard", "Won over the last 12 months"],
@@ -160,6 +172,10 @@ test.describe("text is readable in dark mode", () => {
       await test.step(path, async () => {
         await open(page, path, heading);
         await expectReadableText(page, { includes });
+        for (const target of await hoverTargets(page)) {
+          await target.hover();
+          await expectReadableText(page, { includes });
+        }
       });
     }
   });
@@ -247,12 +263,6 @@ test.describe("text is readable in dark mode", () => {
     await page.getByRole("button", { name: "Overdue: Jan 6" }).click();
     await expect(page.getByText(/^Accountable's server isn't answering/).first()).toBeVisible();
     await expectReadableText(page, { includes: "Accountable's server isn't answering" });
-  });
-
-  test("on a hovered button that is a link", async ({ page }) => {
-    await open(page, "/nowhere", "Page not found");
-    await page.getByRole("link", { name: "Go to the dashboard" }).hover();
-    await expectReadableText(page, { includes: "Go to the dashboard" });
   });
 
   test("on a hovered row and link, and on a card being dragged", async ({ page, api }) => {

@@ -518,7 +518,7 @@ The tests use their own database, set through `ACCOUNTABLE_DB_PATH` to a tempora
   - Logging an activity and a follow-up, and marking it done.
   - Resetting to the sample data.
   - Starting in light mode, switching to dark mode, and finding it still on after a reload.
-  - Measuring the contrast of the text on every page, form, dialog, menu and message in dark mode.
+  - Measuring the contrast of the text on every page, form, dialog, menu and message in dark mode, and on each page with each kind of link, button and table row hovered.
   - Every e2e test also fails on any browser console error or unexpected failed API request.
 
 Passing tests aren't enough on their own. Before a change is called done, someone uses it in a real browser, the way a salesperson would, checking each screen by eye with no errors in the console.

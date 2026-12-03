@@ -18,6 +18,10 @@ export function StageBar({ rows, compact }: StageBarProps) {
   const total = rows.reduce((sum, r) => sum + r.value_cents, 0);
   const datum = Object.fromEntries(rows.map((r) => [r.stage, r.value_cents]));
   const height = compact ? 8 : 20;
+  // The end segments are drawn rounded. Clipping the bar to round it would cut off the tooltip.
+  const drawn = rows.filter((r) => r.value_cents > 0);
+  const corner = compact ? 2 : 3;
+  const cornerIf = (isEnd: boolean) => (isEnd ? corner : 0);
   return (
     <div className={compact ? "stagebar stagebar-compact" : "stagebar"}>
       <div
@@ -40,6 +44,7 @@ export function StageBar({ rows, compact }: StageBarProps) {
               <Tooltip
                 shared={false}
                 cursor={false}
+                allowEscapeViewBox={{ y: true }}
                 content={({ active, payload }) => {
                   const entry = active && payload?.[0];
                   if (!entry) return null;
@@ -56,17 +61,22 @@ export function StageBar({ rows, compact }: StageBarProps) {
                 }}
               />
             )}
-            {rows.map((r) => (
-              <Bar
-                key={r.stage}
-                dataKey={r.stage}
-                stackId="open"
-                fill={stageInfo(r.stage).color}
-                stroke="var(--panel)"
-                strokeWidth={2}
-                isAnimationActive={false}
-              />
-            ))}
+            {rows.map((r) => {
+              const left = cornerIf(r === drawn[0]);
+              const right = cornerIf(r === drawn.at(-1));
+              return (
+                <Bar
+                  key={r.stage}
+                  dataKey={r.stage}
+                  stackId="open"
+                  fill={stageInfo(r.stage).color}
+                  stroke="var(--panel)"
+                  strokeWidth={2}
+                  radius={[left, right, right, left]}
+                  isAnimationActive={false}
+                />
+              );
+            })}
           </BarChart>
         </ResponsiveContainer>
       </div>

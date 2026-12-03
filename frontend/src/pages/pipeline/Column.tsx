@@ -12,7 +12,7 @@ import { DealCard } from "./DealCard";
 
 export const columnId = (stage: Stage) => `column:${stage}`;
 
-/** Won and Lost show this many of their most recent cards (spec, Concerns 9). */
+/** Won and Lost show this many of their most recent cards (spec, Pipeline). */
 export const CLOSED_CARDS_SHOWN = 100;
 
 /**

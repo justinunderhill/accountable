@@ -1,8 +1,8 @@
-Be thoughtful and careful about naming things so you that code is expressive and easy to read
- Don't comment our unused code; delete it
+Be thoughtful and careful about naming things so that your code is expressive and easy to read
+ Don't comment out unused code; delete it
 Favor short functions and methods with one purpose
-Make code readable so that only very short cmments are needed, and mostly comment the why
-Clean abstractions with clear seperation of concerns, but don't abstract before it's needed
+Make code readable so that only very short comments are needed, and mostly comment the why
+Clean abstractions with clear separation of concerns, but don't abstract before it's needed
 Avoid brittle tests that are tied to implementation specifics.
 Validate data where it enters the system. Check requests, form submissions, webhooks, uploaded files and model outputs before using them. Use explicit schemas for data that crosses a boundary, and give callers error messages they can act on.
 Enforce permissions where the data is read or changed. Apply authorisation on the server or in database policies. Test with a user who is signed in but lacks access to the specific record. Where the record’s existence is sensitive, keep it out of the error response too.

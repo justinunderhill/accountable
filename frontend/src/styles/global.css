@@ -1323,13 +1323,6 @@ textarea.input {
   color: var(--ink-muted);
 }
 
-.stagebar-bar {
-  border-radius: 6px;
-  overflow: hidden;
-}
-.stagebar-compact .stagebar-bar {
-  border-radius: 4px;
-}
 .sb-legend {
   list-style: none;
   padding: 0;
