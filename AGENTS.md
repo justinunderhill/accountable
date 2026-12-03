@@ -28,3 +28,10 @@ Run `npm run check` from the repo root before calling any work done. It runs eve
 Both unit test suites fail below 80% coverage. While you work, `npm run check:quick` runs the same checks without the end-to-end tests.
 
 The tests use their own database and ports, so the app can stay running. Fix what the checks find until `npm run check` passes. Never weaken, disable or ignore a rule to get there: if a rule doesn't suit the project, ask first.
+
+## Hooks
+
+- **Git pre-commit** (`lefthook.yml`, set up by `npm install`): formats the staged files, then runs lint, types and gitleaks. If it refuses a commit, fix the cause. Never skip it with `--no-verify`
+- **Claude Code** (`.claude/settings.json`, with the scripts in `.claude/hooks/`):
+  - when you finish a turn, `npm run check:quick` runs and a failure comes back to you once to fix
+  - edits to `.env` are blocked, and so is any shell command that names it. Ask the user to make the change

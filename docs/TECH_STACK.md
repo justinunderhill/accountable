@@ -34,4 +34,6 @@ The checks use:
 2. ruff and ty for the backend
 3. gitleaks for secrets. It's installed separately, not by npm or uv
 
+lefthook runs the git pre-commit hook, which `npm install` sets up. The `allowScripts` entry in `package.json` lets lefthook's install script do that.
+
 typescript-eslint doesn't support TypeScript 7 yet, so the repo root has TypeScript 6 for ESLint to use. `frontend/` has TypeScript 7, which checks the types. When typescript-eslint supports 7, remove `typescript` from the root `package.json`. The `overrides` entry there lets `eslint-plugin-jsx-a11y` run with ESLint 10, which its latest release doesn't list yet.

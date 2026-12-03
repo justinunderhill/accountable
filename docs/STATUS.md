@@ -4,7 +4,7 @@ The MVP from `docs/changes/mvp/plan.md` is built: all nine phases are done, and 
 
 ## How to run it
 
-You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks#installing).
+You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `npm run check` and the pre-commit hook also need [gitleaks](https://github.com/gitleaks/gitleaks#installing).
 
 | Command | What it does |
 |---|---|
@@ -35,6 +35,7 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 - **Docs reorganized for future changes.** `docs/spec.md` now describes the whole product, checked against the code. Each change gets a folder in `docs/changes/`, and the MVP's intent and plan are in `docs/changes/mvp/`.
 - **Coding standards.** `docs/STANDARDS.md` is linked from `AGENTS.md`, and reviews check changes against it.
 - **`npm run check`.** Formatting, lint, types, secrets and every test in one command, with a maximum complexity of 15 and at least 80% unit test coverage on each side. `npm run check:quick` skips the end-to-end tests. The code has no lint or type suppressions.
+- **Hooks.** A lefthook pre-commit hook formats the staged files, then runs lint, types and gitleaks, in about 7 seconds. Two Claude Code hooks run `npm run check:quick` at the end of each turn and block edits to `.env`. `AGENTS.md` describes all three.
 
 ## Checks in Phase 9
 
@@ -68,6 +69,7 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 - Forms show the server's message for every field. A few fields, such as a contact's phone, lost it.
 - Screen readers get the link between each search select and its list, and between more fields and their error messages.
 - The keyboard test for the board waits for each key to take effect. It pressed keys faster than the board could follow, so it failed at random.
+- The test that starts the whole app loads it before the test's time limit begins. Loading took 4 to 5 seconds of a 5 second limit, so it failed at random.
 
 ## Still to do
 

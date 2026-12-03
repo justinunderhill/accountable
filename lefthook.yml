@@ -1,0 +1,44 @@
+# The git pre-commit hook: formats the staged files, then runs lint, types and gitleaks.
+# The tests are left to `npm run check`, so that commits stay quick.
+# `npm install` sets it up in git.
+
+# Refuse to commit if lefthook is missing, instead of skipping the checks.
+assert_lefthook_installed: true
+# So that ** also matches files directly inside a folder.
+glob_matcher: doublestar
+
+pre-commit:
+  # Stop at the first step that fails. The formatters take turns because both update the git index.
+  piped: true
+  jobs:
+    - name: Frontend format (Prettier)
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: Backend format (ruff)
+      glob: "backend/**/*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+
+    - name: Checks
+      group:
+        parallel: true
+        jobs:
+          - name: Frontend lint (ESLint)
+            glob: "**/*.{js,mjs,ts,tsx}"
+            run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+
+          - name: Backend lint (ruff)
+            glob: "backend/**/*.py"
+            run: uv run ruff check {staged_files}
+
+          # A change in one file can break the types in another, so these check every file.
+          - name: Frontend types (tsc)
+            run: npm run typecheck --workspace frontend
+
+          - name: Backend types (ty)
+            run: uv run ty check
+
+          - name: Secrets (gitleaks)
+            run: gitleaks git . --staged --no-banner --redact --verbose
+            fail_text: "gitleaks found a secret, or isn't installed: https://github.com/gitleaks/gitleaks#installing"

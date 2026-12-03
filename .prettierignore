@@ -1,8 +1,9 @@
-# Prettier covers the code in frontend/, e2e/, scripts/ and the config files at the root
+# Prettier covers the code in frontend/, e2e/, scripts/ and .claude/hooks/, and the config files at the root
 *.md
 *.yml
 *.yaml
-/.claude/
+/.claude/*
+!/.claude/hooks/
 /.mcp.json
 /assets/
 /backend/
