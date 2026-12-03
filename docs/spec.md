@@ -377,7 +377,8 @@ These change with the mode:
 | `--raised` | `#FFFFFF` | `#073B4C` Midnight | menus, chart tooltips, the selected tab or segment, a card being dragged |
 | `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | body text, headings |
 | `--ink-muted` | Midnight at 65% | Sea Mist at 75% | secondary text, "No organization" |
-| `--ink-faint` | Midnight at 45% | Sea Mist at 65% | placeholders and "Optional" labels |
+| `--ink-faint` | Midnight at 45% | Sea Mist at 65% | "Optional" labels, the prompt in an empty searchable select, and the line in an empty pipeline column |
+| `--placeholder` | `#757575` | Sea Mist at 65% | placeholders in text fields and search boxes |
 | `--sea-green-ink` | `#047A5B` | `#5BE7C4` | Sea Green text |
 | `--marigold-ink` | `#8A5A00` | `#FFD27A` | Marigold text |
 | `--coral-ink` | `#B4441F` | `#FBB49D` | Coral text |
