@@ -12,6 +12,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
+
 ## Checks
 
 Run `npm run check` from the repo root before calling any work done. It runs every check, even after one fails, and exits with an error if any failed:

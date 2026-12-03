@@ -37,6 +37,7 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 - **`npm run check`.** Formatting, lint, types, secrets and every test in one command, with a maximum complexity of 15 and at least 80% unit test coverage on each side. `npm run check:quick` skips the end-to-end tests. The code has no lint or type suppressions.
 - **Hooks.** A lefthook pre-commit hook formats the staged files, then runs lint, types and gitleaks, in about 7 seconds. Two Claude Code hooks run `npm run check:quick` at the end of each turn and block edits to `.env`. `AGENTS.md` describes all three.
 - **CI.** `.github/workflows/ci.yml` runs gitleaks and then `npm run check` on every push to any branch. If it fails, the run has the Playwright report to download.
+- **Improvement step.** `docs/IMPROVE.md` says how to improve the harness at Deploy, after the review fixes and before the merge. `AGENTS.md` points to it.
 
 ## Checks in Phase 9
 
