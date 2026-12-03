@@ -63,7 +63,7 @@ function BoardView({ pipeline, today, onAdd }: BoardViewProps) {
   const [dragColumns, setDragColumns] = useState<Columns | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
   const dragActive = useRef(false);
-  const lastDrop = useRef(0);
+  const lastPointerDrop = useRef(0);
 
   const [board] = useState(
     () =>
@@ -129,8 +129,8 @@ function BoardView({ pipeline, today, onAdd }: BoardViewProps) {
     });
   };
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    lastDrop.current = Date.now();
+  const onDragEnd = ({ active, activatorEvent, over }: DragEndEvent) => {
+    if (!(activatorEvent instanceof KeyboardEvent)) lastPointerDrop.current = Date.now();
     dragActive.current = false;
     const id = Number(active.id);
     let finalCols = dragColumns;
@@ -160,8 +160,8 @@ function BoardView({ pipeline, today, onAdd }: BoardViewProps) {
 
   const onOpen = useCallback(
     (deal: Deal) => {
-      // A click that ends a drag isn't a request to open the deal.
-      if (Date.now() - lastDrop.current < 250) return;
+      // The click that ends a pointer drag isn't a request to open the deal. A keyboard drag has no such click.
+      if (Date.now() - lastPointerDrop.current < 250) return;
       navigate(`/deals/${deal.id}`);
     },
     [navigate],

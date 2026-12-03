@@ -178,9 +178,10 @@ test("a card can be moved with the keyboard, and Enter opens the deal", async ({
   await page.keyboard.press("ArrowRight");
   await expect(announcement).toContainText("in Qualified");
   await page.keyboard.press("Space");
+  await expect(announcement).toContainText("Dropped");
   await expect(column(page, "Qualified").locator(card(page, deal.id))).toBeVisible();
-  await page.waitForLoadState("networkidle");
 
+  // Straight after the drop, because Enter has to work without a pause.
   await card(page, deal.id).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: deal.name })).toBeVisible();

@@ -82,6 +82,10 @@ You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `
 - The rail scrolls in a window too short to show all of it. The toggle had made it taller, and was cut off.
 - The tooltip on the open pipeline bar shows in full, below the bar, in both modes. The bar's rounded corners had cut most of it off since the MVP. The dashboard's end-to-end test now expects all of each chart's tooltip to show.
 
+## Fixes from CI
+
+- Enter opens a card straight after a keyboard drop. The board ignored it for a quarter of a second, a pause meant only for the click that ends a mouse drag, so the keyboard test failed at random on slower machines. The test now presses Enter straight away.
+
 ## Still to do
 
 - **Success criterion 8 in the MVP's intent needs a person.** Someone should use the app end to end in Chrome with DevTools open, the way a salesperson would. The automated checks above don't replace that.
